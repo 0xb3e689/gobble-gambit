@@ -1,13 +1,13 @@
-// Main entry point for Gobble Gambit: initializes Canvas 2D, input, audio, state, and render loop.
+// Main entry point for Gobble Gambit: Feathers & Fire — initializes Canvas 2D, 2.5D lighting, input, audio, & loop.
 
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from './engine/constants.js';
 import { InputManager } from './engine/input.js';
 import { GameState } from './engine/gameState.js';
 import { SoundEngine } from './audio/soundEngine.js';
 import { ScreenUI } from './ui/screens.js';
-import { drawStageBackground } from './render/backgrounds.js';
+import { drawStageBackground, drawAtmosphericLighting } from './render/backgrounds.js';
 import { drawObstacles, drawCollectibles, drawParticles } from './render/hazardArt.js';
-import { drawTurkey, drawFarmer } from './render/characterArt.js';
+import { drawTurkey, drawFarmer, drawBarnHound } from './render/characterArt.js';
 import { drawHUD } from './render/hudRenderer.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -40,6 +40,9 @@ function renderFrame() {
   drawStageBackground(ctx, state.stage.key, state.worldX, state.distance, state.time);
   drawCollectibles(ctx, state.collectibles);
   drawObstacles(ctx, state.obstacles, state.time);
+  drawBarnHound(ctx, state.hound, state.time, {
+    confused: state.mode === 'escaped',
+  });
   drawFarmer(ctx, state.farmer, state.time, {
     defeated: state.mode === 'escaped',
   });
@@ -48,7 +51,9 @@ function renderFrame() {
     routeMultiplier: state.director.routeMultiplier,
     farmerAlert: state.farmer.state === 'CORNERING',
     celebrating: state.mode === 'escaped',
+    afterimages: state.particles.afterimages,
   });
+  drawAtmosphericLighting(ctx, state.obstacles, state.stage.key, state.time);
   drawParticles(ctx, state.particles);
 
   if (state.mode === 'playing' || state.mode === 'paused') {
@@ -62,7 +67,6 @@ let lastTs = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTs) / 1000);
   lastTs = now;
-  // Route canvas clicks on live HUD Gambit buttons before Feather Dash consumes the click
   if (input.mouseClicked && state.handleCanvasClick(input.mouseX, input.mouseY)) {
     input.mouseClicked = false;
   }

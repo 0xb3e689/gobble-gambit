@@ -1,10 +1,12 @@
-// Particle effects (feathers, embers, steam, dust puffs, confetti, autumn leaves) and crisp comic popups.
+// Particle effects: feathers, embers, steam, dust puffs, confetti, Narrow-Escape kinetic rings, dash afterimages, & leaves.
 
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../engine/constants.js';
 
 export class ParticleSystem {
   constructor() {
     this.particles = [];
+    this.rings = [];
+    this.afterimages = [];
     this.popups = [];
     this.leaves = [];
     this.seedAmbientLeaves();
@@ -13,7 +15,7 @@ export class ParticleSystem {
   seedAmbientLeaves() {
     this.leaves = [];
     const colors = ['#d95d1e', '#f4b942', '#a42422', '#e78b33'];
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 22; i++) {
       this.leaves.push({
         x: Math.random() * CANVAS_WIDTH,
         y: Math.random() * (CANVAS_HEIGHT - 120),
@@ -27,11 +29,34 @@ export class ParticleSystem {
     }
   }
 
+  spawnNarrowRing(x, y) {
+    this.rings.push({
+      x,
+      y,
+      r: 16,
+      maxR: 96,
+      life: 0.42,
+      maxLife: 0.42,
+      color: '#ffe066',
+    });
+    this.spawnSparkles(x, y, '#ffe58f', 12);
+  }
+
+  spawnAfterimage(x, y, pitch = 0) {
+    this.afterimages.push({
+      x,
+      y,
+      pitch,
+      life: 0.24,
+      maxLife: 0.24,
+    });
+  }
+
   spawnFeathers(x, y, count = 10) {
     const colors = ['#a42422', '#e06d24', '#f4b942', '#6c341d', '#fdf3dc'];
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 95 + Math.random() * 215;
+      const spd = 95 + Math.random() * 225;
       this.particles.push({
         kind: 'feather',
         x,
@@ -41,8 +66,8 @@ export class ParticleSystem {
         size: 8 + Math.random() * 6,
         angle: ang,
         spin: (Math.random() - 0.5) * 9,
-        life: 0.6 + Math.random() * 0.45,
-        maxLife: 1.05,
+        life: 0.62 + Math.random() * 0.45,
+        maxLife: 1.07,
         color: colors[i % colors.length],
       });
     }
@@ -67,19 +92,19 @@ export class ParticleSystem {
   }
 
   spawnEmbers(x, y, count = 4) {
-    const colors = ['#fff1a8', '#ff9c3b', '#e0421e'];
+    const colors = ['#fff5b8', '#ff9c3b', '#ff5722'];
     for (let i = 0; i < count; i++) {
       this.particles.push({
         kind: 'ember',
-        x: x + (Math.random() - 0.5) * 44,
+        x: x + (Math.random() - 0.5) * 48,
         y,
-        vx: (Math.random() - 0.5) * 55 - 30,
-        vy: -80 - Math.random() * 120,
+        vx: (Math.random() - 0.5) * 60 - 30,
+        vy: -85 - Math.random() * 135,
         size: 3 + Math.random() * 4.5,
         angle: 0,
         spin: 0,
-        life: 0.5 + Math.random() * 0.42,
-        maxLife: 0.92,
+        life: 0.52 + Math.random() * 0.45,
+        maxLife: 0.97,
         color: colors[i % colors.length],
       });
     }
@@ -108,8 +133,8 @@ export class ParticleSystem {
         kind: 'spark',
         x,
         y,
-        vx: Math.cos(ang) * 145,
-        vy: Math.sin(ang) * 145 - 30,
+        vx: Math.cos(ang) * 155,
+        vy: Math.sin(ang) * 155 - 30,
         size: 5 + Math.random() * 3.5,
         angle: ang,
         spin: 4,
@@ -120,37 +145,37 @@ export class ParticleSystem {
     }
   }
 
-  spawnConfetti(x, y, count = 28) {
+  spawnConfetti(x, y, count = 32) {
     const colors = ['#f4b942', '#e06d24', '#a42422', '#52b788', '#fdf3dc'];
     for (let i = 0; i < count; i++) {
       const ang = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
       const spd = 140 + Math.random() * 280;
       this.particles.push({
         kind: 'confetti',
-        x: x + (Math.random() - 0.5) * 180,
+        x: x + (Math.random() - 0.5) * 200,
         y: y + (Math.random() - 0.5) * 60,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - 90,
         size: 7 + Math.random() * 5,
         angle: Math.random() * Math.PI * 2,
         spin: (Math.random() - 0.5) * 11,
-        life: 1.8 + Math.random() * 1.1,
-        maxLife: 2.9,
+        life: 1.9 + Math.random() * 1.1,
+        maxLife: 3.0,
         color: colors[i % colors.length],
       });
     }
   }
 
   spawnPopup(x, y, text, color = '#fdf3dc', scale = 1) {
-    let adjustedY = Math.max(124, y);
+    let adjustedY = Math.max(134, y);
     for (const existing of this.popups) {
-      if (Math.abs(existing.x - x) < 135 && Math.abs(existing.y - adjustedY) < 34) {
+      if (Math.abs(existing.x - x) < 145 && Math.abs(existing.y - adjustedY) < 34) {
         adjustedY -= 34;
       }
     }
     this.popups.push({
       x,
-      y: Math.max(112, adjustedY),
+      y: Math.max(122, adjustedY),
       text,
       color,
       scale,
@@ -173,6 +198,24 @@ export class ParticleSystem {
         leaf.y = -15;
         leaf.x = Math.random() * CANVAS_WIDTH;
       }
+    }
+
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const ring = this.rings[i];
+      ring.life -= dt;
+      if (ring.life <= 0) {
+        this.rings.splice(i, 1);
+        continue;
+      }
+      const prog = 1 - ring.life / ring.maxLife;
+      ring.r = 16 + (ring.maxR - 16) * prog;
+    }
+
+    for (let i = this.afterimages.length - 1; i >= 0; i--) {
+      const img = this.afterimages[i];
+      img.life -= dt;
+      img.x -= scrollSpeed * 0.22 * dt;
+      if (img.life <= 0) this.afterimages.splice(i, 1);
     }
 
     for (let i = this.particles.length - 1; i >= 0; i--) {

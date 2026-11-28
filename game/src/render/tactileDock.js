@@ -1,17 +1,54 @@
-// Tactile bottom Escape Instrument Dock, Character Portrait Bark, Analog Alert Dial, Hazard Radar, Checklist, & Live Gambit Card.
+// Tactile bottom Escape Console, Character Portrait Bark (Jeb / Tom / Biscuit), Analog Alert Dial, 4-Lamp Watch Out Ahead, Quantified Escape Plan, & Your Call Card.
 
-import { CANVAS_WIDTH, CANVAS_HEIGHT, PHYSICS } from '../engine/constants.js';
+import { CANVAS_WIDTH, CANVAS_HEIGHT, PHYSICS, STREAK_TIERS, getStreakTier } from '../engine/constants.js';
 import { PALETTE } from './palette.js';
+
+export function drawStreakLadder(ctx, state) {
+  // Compact 4-tier Narrow-Escape Chain strip modeled on Top-3 flight HUD ladders
+  const tier = getStreakTier(state.narrowChain);
+  ctx.save();
+  const stripW = 368;
+  const stripX = CANVAS_WIDTH / 2 - stripW / 2;
+  const stripY = 89;
+  const segW = stripW / STREAK_TIERS.length;
+
+  ctx.fillStyle = 'rgba(30, 15, 9, 0.86)';
+  ctx.strokeStyle = 'rgba(244, 185, 66, 0.65)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(stripX - 3, stripY - 2, stripW + 6, 26, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  STREAK_TIERS.forEach((t, idx) => {
+    const sx = stripX + idx * segW + 2;
+    const active = tier.id === t.id;
+    const unlocked = tier.id >= t.id;
+    ctx.fillStyle = active ? t.color : unlocked ? 'rgba(244, 185, 66, 0.22)' : 'rgba(74, 42, 24, 0.45)';
+    ctx.beginPath();
+    ctx.roundRect(sx, stripY, segW - 4, 22, 6);
+    ctx.fill();
+    if (active) {
+      ctx.strokeStyle = '#ffe58f';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+    ctx.fillStyle = active ? '#fffaf0' : unlocked ? '#f4d38c' : '#9c7c60';
+    ctx.font = '900 10px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${t.label} ×${t.mult}`, sx + (segW - 4) / 2, stripY + 14.5);
+  });
+  ctx.restore();
+}
 
 export function drawTactileEscapeDock(ctx, state) {
   ctx.save();
-  const dockY = CANVAS_HEIGHT - 86;
-  const dockH = 74;
+  const dockY = CANVAS_HEIGHT - 84;
+  const dockH = 72;
 
-  // Walnut & brass unified bottom instrument console
   const dockGrad = ctx.createLinearGradient(0, dockY, 0, dockY + dockH);
   dockGrad.addColorStop(0, 'rgba(42, 22, 13, 0.94)');
-  dockGrad.addColorStop(1, 'rgba(24, 12, 7, 0.97)');
+  dockGrad.addColorStop(1, 'rgba(22, 10, 6, 0.97)');
   ctx.fillStyle = dockGrad;
   ctx.strokeStyle = '#f4b942';
   ctx.lineWidth = 3;
@@ -20,17 +57,17 @@ export function drawTactileEscapeDock(ctx, state) {
   ctx.fill();
   ctx.stroke();
 
-  // 1. Named Character Portrait Bark (Left: x 30..366)
-  drawCharacterBark(ctx, 30, dockY + 8, 336, 58, state);
+  // 1. Named Character Portrait Bark (Jeb / Tom / Biscuit)
+  drawCharacterBark(ctx, 28, dockY + 7, 326, 58, state);
 
-  // 2. Analog Farmer Suspicion / Stealth Dial (Center-Left: x 380..548)
-  drawAlertDial(ctx, 464, dockY + 56, state);
+  // 2. Analog Farmer Alert Dial
+  drawAlertDial(ctx, 434, dockY + 54, state);
 
-  // 3. Feather Dash & Controls Readout (Center: x 562..874)
-  drawDashAndControlsPanel(ctx, 562, dockY + 9, 312, 56, state);
+  // 3. Feather Dash & Controls Panel
+  drawDashAndControlsPanel(ctx, 514, dockY + 8, 304, 56, state);
 
-  // 4. Proximity Hazard Radar Lamps (Right: x 888..1248)
-  drawHazardRadar(ctx, 888, dockY + 9, 360, 56, state);
+  // 4. Watch Out Ahead (4 Hazard Lamps: OVEN 450°F, KNIFE, ROPE NET, COVER)
+  drawWatchOutLamps(ctx, 830, dockY + 8, 420, 56, state);
 
   ctx.restore();
 }
@@ -38,7 +75,7 @@ export function drawTactileEscapeDock(ctx, state) {
 function drawCharacterBark(ctx, x, y, w, h, state) {
   const bark = state.objectives.bark;
   const isSearch = state.farmer.state === 'SUSPICIOUS' || state.turkey.hidden;
-  const speaker = bark && bark.timer > 0 ? bark.speaker : isSearch ? 'JEB' : 'JEB';
+  const speaker = bark && bark.timer > 0 ? bark.speaker : 'JEB';
   const mood = bark && bark.timer > 0 ? bark.mood : isSearch ? 'search' : 'angry';
   const line =
     bark && bark.timer > 0
@@ -58,10 +95,16 @@ function drawCharacterBark(ctx, x, y, w, h, state) {
   ctx.fill();
   ctx.stroke();
 
-  // Mini illustrated portrait circle
   const px = x + 30;
   const py = y + 29;
-  ctx.fillStyle = speaker === 'TOM' ? '#3a7d5c' : mood === 'search' ? '#d98218' : '#a42422';
+  ctx.fillStyle =
+    speaker === 'TOM'
+      ? '#3a7d5c'
+      : speaker === 'BISCUIT'
+        ? '#c47533'
+        : mood === 'search'
+          ? '#d98218'
+          : '#a42422';
   ctx.strokeStyle = '#f4b942';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
@@ -70,7 +113,6 @@ function drawCharacterBark(ctx, x, y, w, h, state) {
   ctx.stroke();
 
   if (speaker === 'TOM') {
-    // Mini Tom the Turkey portrait
     ctx.fillStyle = '#783c23';
     ctx.beginPath();
     ctx.arc(px - 2, py + 2, 11, 0, Math.PI * 2);
@@ -94,8 +136,26 @@ function drawCharacterBark(ctx, x, y, w, h, state) {
     ctx.beginPath();
     ctx.ellipse(px + 8, py + 9, 3, 5, 0.2, 0, Math.PI * 2);
     ctx.fill();
+  } else if (speaker === 'BISCUIT') {
+    // Mini Biscuit Barn Hound portrait
+    ctx.fillStyle = '#e39449';
+    ctx.beginPath();
+    ctx.arc(px, py + 2, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5c2c16';
+    ctx.beginPath();
+    ctx.ellipse(px - 9, py + 3, 4.5, 9, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f5d2a4';
+    ctx.beginPath();
+    ctx.ellipse(px + 6, py + 4, 7, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.ink;
+    ctx.beginPath();
+    ctx.arc(px + 11, py + 3, 2.5, 0, Math.PI * 2);
+    ctx.arc(px + 2, py - 1, 2, 0, Math.PI * 2);
+    ctx.fill();
   } else {
-    // Mini Farmer Jeb portrait (hat + face + mustache)
     ctx.fillStyle = '#f2c19b';
     ctx.beginPath();
     ctx.arc(px, py + 4, 11, 0, Math.PI * 2);
@@ -115,23 +175,23 @@ function drawCharacterBark(ctx, x, y, w, h, state) {
     ctx.fill();
   }
 
-  // Name tag & comic quote
   ctx.fillStyle = '#f4b942';
   ctx.font = '900 11px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(speaker === 'TOM' ? 'TOM THE TURKEY' : 'FARMER JEB', x + 60, y + 20);
+  const titleName =
+    speaker === 'TOM' ? 'TOM THE TURKEY' : speaker === 'BISCUIT' ? 'BISCUIT THE HOUND' : 'FARMER JEB';
+  ctx.fillText(titleName, x + 58, y + 20);
 
   ctx.fillStyle = '#fdf3dc';
-  ctx.font = '800 14px "Trebuchet MS", sans-serif';
-  ctx.fillText(`"${line}"`, x + 60, y + 42);
+  ctx.font = '800 13.5px "Trebuchet MS", sans-serif';
+  ctx.fillText(`"${line}"`, x + 58, y + 42);
   ctx.restore();
 }
 
 function drawAlertDial(ctx, cx, cy, state) {
   ctx.save();
-  const r = 34;
+  const r = 32;
 
-  // Dial arc segments: Green (Hidden/Patrol) -> Amber (? Search) -> Red (! Chase)
   const segments = [
     { a0: Math.PI, a1: Math.PI * 1.33, col: '#3a7d5c' },
     { a0: Math.PI * 1.33, a1: Math.PI * 1.66, col: '#e78b33' },
@@ -139,13 +199,12 @@ function drawAlertDial(ctx, cx, cy, state) {
   ];
   for (const s of segments) {
     ctx.strokeStyle = s.col;
-    ctx.lineWidth = 9;
+    ctx.lineWidth = 8.5;
     ctx.beginPath();
     ctx.arc(cx, cy, r, s.a0, s.a1);
     ctx.stroke();
   }
 
-  // Needle mapped to farmer suspicion (0..1)
   const level = state.turkey.hidden ? 0.14 : Math.max(0.1, Math.min(1, state.farmer.suspicion));
   const needleAng = Math.PI + level * Math.PI;
   ctx.strokeStyle = '#fdf3dc';
@@ -158,10 +217,9 @@ function drawAlertDial(ctx, cx, cy, state) {
 
   ctx.fillStyle = '#f4b942';
   ctx.beginPath();
-  ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
   ctx.fill();
 
-  // Status caption
   const label = state.turkey.hidden
     ? 'HIDDEN'
     : state.farmer.state === 'SUSPICIOUS'
@@ -206,12 +264,12 @@ function drawDashAndControlsPanel(ctx, x, y, w, h, state) {
   ctx.fill();
 
   ctx.fillStyle = '#e7d5b8';
-  ctx.font = '700 11px "Trebuchet MS", sans-serif';
-  ctx.fillText('[A/D] Move · [W/Space] Flutter · [S] Hide · [P] Pause', x + 12, y + 50);
+  ctx.font = '700 10.5px "Trebuchet MS", sans-serif';
+  ctx.fillText('[A/D] Move · [Space] Flutter · [S] Hide · [P] Pause', x + 12, y + 50);
   ctx.restore();
 }
 
-function drawHazardRadar(ctx, x, y, w, h, state) {
+function drawWatchOutLamps(ctx, x, y, w, h, state) {
   ctx.save();
   ctx.fillStyle = 'rgba(253, 243, 220, 0.08)';
   ctx.strokeStyle = 'rgba(244, 185, 66, 0.35)';
@@ -223,10 +281,13 @@ function drawHazardRadar(ctx, x, y, w, h, state) {
 
   let ovenNear = false;
   let knifeNear = false;
+  let netNear = false;
   let coverNear = false;
   for (const obs of state.obstacles) {
     const dx = obs.x - state.turkey.x;
-    if (dx > -90 && dx < 620) {
+    if (obs.type === 'net') {
+      netNear = true;
+    } else if (dx > -90 && dx < 640) {
       if (obs.type === 'oven') ovenNear = true;
       if (obs.type === 'knife') knifeNear = true;
       if (obs.isCover) coverNear = true;
@@ -240,13 +301,14 @@ function drawHazardRadar(ctx, x, y, w, h, state) {
 
   const lamps = [
     { label: 'OVEN 450°F', active: ovenNear, onCol: '#ff7b29', textCol: '#fff8e7' },
-    { label: 'CARVING KNIFE', active: knifeNear, onCol: '#e63946', textCol: '#fff8e7' },
+    { label: 'KNIFE', active: knifeNear, onCol: '#e63946', textCol: '#fff8e7' },
+    { label: 'ROPE NET', active: netNear, onCol: '#d98218', textCol: '#fff8e7' },
     { label: state.turkey.hidden ? 'HIDDEN ✓' : 'COVER [S]', active: coverNear || state.turkey.hidden, onCol: '#2d6a4f', textCol: '#d8f3dc' },
   ];
 
-  const lampW = 106;
+  const lampW = 94;
   lamps.forEach((lamp, i) => {
-    const lx = x + 12 + i * 114;
+    const lx = x + 10 + i * 101;
     const ly = y + 25;
     ctx.fillStyle = lamp.active ? lamp.onCol : 'rgba(74, 42, 24, 0.65)';
     ctx.strokeStyle = lamp.active ? '#ffe58f' : 'rgba(244, 185, 66, 0.3)';
@@ -257,7 +319,7 @@ function drawHazardRadar(ctx, x, y, w, h, state) {
     ctx.stroke();
 
     ctx.fillStyle = lamp.active ? lamp.textCol : '#a6876a';
-    ctx.font = '900 11px "Trebuchet MS", sans-serif';
+    ctx.font = '900 10.5px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(lamp.label, lx + lampW / 2, ly + 16);
   });
@@ -266,12 +328,12 @@ function drawHazardRadar(ctx, x, y, w, h, state) {
 
 export function drawEscapeChecklist(ctx, state) {
   ctx.save();
-  const cardW = 248;
-  const cardX = CANVAS_WIDTH - cardW - 22;
-  const cardY = 96;
-  const cardH = 88;
+  const cardW = 264;
+  const cardX = CANVAS_WIDTH - cardW - 20;
+  const cardY = 92;
+  const cardH = 108;
 
-  ctx.fillStyle = 'rgba(35, 18, 11, 0.80)';
+  ctx.fillStyle = 'rgba(30, 15, 9, 0.84)';
   ctx.strokeStyle = 'rgba(244, 185, 66, 0.72)';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -287,8 +349,13 @@ export function drawEscapeChecklist(ctx, state) {
   state.objectives.objectives.forEach((obj, i) => {
     const ry = cardY + 38 + i * 20;
     ctx.fillStyle = obj.done ? '#74c69d' : '#fdf3dc';
-    ctx.font = `${obj.done ? '900' : '700'} 12px "Trebuchet MS", sans-serif`;
+    ctx.font = `${obj.done ? '900' : '700'} 11.5px "Trebuchet MS", sans-serif`;
+    ctx.textAlign = 'left';
     ctx.fillText(`${obj.done ? '☑' : '☐'} ${obj.label}`, cardX + 12, ry);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = obj.done ? '#9ef0c0' : '#f4cf86';
+    ctx.font = '800 10.5px "Trebuchet MS", sans-serif';
+    ctx.fillText(obj.progress, cardX + cardW - 12, ry);
   });
   ctx.restore();
 }
@@ -298,20 +365,19 @@ export function drawLiveGambitBanner(ctx, state) {
   if (!choice) return;
 
   ctx.save();
-  const boxW = 540;
+  const boxW = 426;
   const boxH = 88;
-  const boxX = 24;
-  const boxY = 96;
+  const boxX = 20;
+  const boxY = 92;
 
-  ctx.fillStyle = 'rgba(35, 18, 11, 0.90)';
+  ctx.fillStyle = 'rgba(30, 15, 9, 0.90)';
   ctx.strokeStyle = '#f4b942';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
   ctx.roundRect(boxX, boxY, boxW, boxH, 14);
   ctx.fill();
   ctx.stroke();
 
-  // Header + diegetic YOUR CALL pill + countdown
   ctx.fillStyle = '#fdf3dc';
   ctx.font = '900 13px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
@@ -332,40 +398,39 @@ export function drawLiveGambitBanner(ctx, state) {
   ctx.font = '900 12px "Trebuchet MS", sans-serif';
   ctx.fillText(`${Math.ceil(state.liveGambitTimer)}s`, boxX + boxW - 14, boxY + 21);
 
-  // Two crisp side-by-side decision buttons ([1] Risk vs [2] Safe)
-  const btnW = 248;
+  const btnW = 194;
   const btnY = boxY + 30;
   const btnH = 48;
 
-  // [1] RISK
+  // [1] Faster / higher bounty path
   ctx.fillStyle = '#a42422';
   ctx.strokeStyle = '#ffe58f';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(boxX + 14, btnY, btnW, btnH, 9);
+  ctx.roundRect(boxX + 12, btnY, btnW, btnH, 9);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#fffaf0';
-  ctx.font = '900 13px "Trebuchet MS", sans-serif';
+  ctx.font = '900 12.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(choice.riskTitle, boxX + 24, btnY + 20);
+  ctx.fillText(choice.riskTitle, boxX + 20, btnY + 20);
   ctx.fillStyle = '#ffe58f';
-  ctx.font = '800 11px "Trebuchet MS", sans-serif';
-  ctx.fillText(choice.riskTag, boxX + 24, btnY + 38);
+  ctx.font = '800 10.5px "Trebuchet MS", sans-serif';
+  ctx.fillText(choice.riskTag, boxX + 20, btnY + 38);
 
-  // [2] SAFE
+  // [2] Detour / cover path
   ctx.fillStyle = '#245c43';
   ctx.strokeStyle = '#b7e4c7';
   ctx.beginPath();
-  ctx.roundRect(boxX + 276, btnY, btnW, btnH, 9);
+  ctx.roundRect(boxX + 220, btnY, btnW, btnH, 9);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#fffaf0';
-  ctx.font = '900 13px "Trebuchet MS", sans-serif';
-  ctx.fillText(choice.safeTitle, boxX + 286, btnY + 20);
+  ctx.font = '900 12.5px "Trebuchet MS", sans-serif';
+  ctx.fillText(choice.safeTitle, boxX + 228, btnY + 20);
   ctx.fillStyle = '#b7e4c7';
-  ctx.font = '800 11px "Trebuchet MS", sans-serif';
-  ctx.fillText(choice.safeTag, boxX + 286, btnY + 38);
+  ctx.font = '800 10.5px "Trebuchet MS", sans-serif';
+  ctx.fillText(choice.safeTag, boxX + 228, btnY + 38);
 
   ctx.restore();
 }

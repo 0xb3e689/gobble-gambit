@@ -31,9 +31,9 @@ export class ScreenUI {
     this.el.innerHTML = `
       <section class="card-panel title-card">
         ${FEATHER_CREST_SVG}
-        <div class="ribbon-tag">Thanksgiving Great Escape</div>
+        <div class="ribbon-tag">Thanksgiving Great Escape · Feathers &amp; Fire</div>
         <h1 class="game-title">Gobble Gambit</h1>
-        <p class="game-subtitle">Outsmart Farmer Jeb, hide in cover, dodge the 450°F Oven &amp; Carving Knife, and beat the Dinner Bell!</p>
+        <p class="game-subtitle">Outsmart Farmer Jeb &amp; Biscuit the Hound, dodge 450°F Ovens, Carving Knives &amp; Rope Nets, and beat the Dinner Bell!</p>
         <div class="journey-strip">
           <span class="journey-pill">1. Farmyard</span>
           <span class="journey-arrow">→</span>

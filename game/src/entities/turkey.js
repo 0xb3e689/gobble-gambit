@@ -82,6 +82,9 @@ export class TurkeyPlayer {
     if (this.dashTimer > 0) {
       this.dashTimer = Math.max(0, this.dashTimer - dt);
       this.vx = PHYSICS.dashSpeed * (moveDir < 0 ? -0.45 : 0.58);
+      if (Math.random() < 0.45) {
+        particles.spawnAfterimage(this.x, this.y, this.pitchAngle);
+      }
     } else {
       const speed = this.ducking ? PHYSICS.moveSpeed * 0.45 : PHYSICS.moveSpeed;
       if (moveDir !== 0) {

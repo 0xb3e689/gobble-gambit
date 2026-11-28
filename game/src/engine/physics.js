@@ -1,6 +1,6 @@
-// Collision checks, close-call detection, and collectible pickup logic.
+// Collision checks, Narrow-Escape Chain detection (ovens, knives, thrown nets), and collectible pickups.
 
-import { SCORING } from './constants.js';
+import { SCORING, getStreakTier } from './constants.js';
 import { getObstacleHazardRect } from '../world/obstacles.js';
 
 export function rectsOverlap(a, b) {
@@ -15,7 +15,7 @@ export function resolveCollisions(state, sound, particles) {
     if (item.collected) continue;
     const dx = state.turkey.x - item.x;
     const dy = state.turkey.y - 30 - item.y;
-    if (dx * dx + dy * dy <= (item.r + 28) * (item.r + 28)) {
+    if (dx * dx + dy * dy <= (item.r + 30) * (item.r + 30)) {
       item.collected = true;
       if (item.kind === 'berry') {
         if (state.turkey.lives < state.turkey.maxLives) {
@@ -30,7 +30,7 @@ export function resolveCollisions(state, sound, particles) {
         const pts = item.kind === 'acorn' ? SCORING.acornPoints : SCORING.cornPoints;
         state.cornCollected += 1;
         state.combo = Math.min(8, state.combo + 1);
-        state.comboTimer = 3.2;
+        state.comboTimer = 3.4;
         const gained = pts * state.director.routeMultiplier;
         state.addScore(gained, `+${gained}`, item.kind === 'acorn' ? '#ffe066' : '#fdf3dc');
         sound.playCollect(item.kind === 'acorn');
@@ -39,7 +39,7 @@ export function resolveCollisions(state, sound, particles) {
     }
   }
 
-  // 2. Obstacles (Ovens, Carving Knives, Gravy Slick)
+  // 2. Obstacles (Ovens, Carving Knives, Thrown Rope Nets, Gravy Slicks)
   for (const obs of state.obstacles) {
     if (obs.isSlow) {
       if (rectsOverlap(turkeyBox, obs) && state.turkey.onGround) {
@@ -54,23 +54,39 @@ export function resolveCollisions(state, sound, particles) {
     if (rectsOverlap(turkeyBox, hazardRect)) {
       if (state.turkey.takeHit(sound, particles)) {
         state.combo = 1;
+        state.narrowChain = 0;
         state.shakeTimer = 0.28;
         state.hitStopTimer = 0.045;
-        state.lastCause = obs.type === 'oven' ? 'Roasted by the 450°F Oven!' : 'Clipped by the Carving Knife!';
+        state.lastCause =
+          obs.type === 'oven'
+            ? 'Roasted by the 450°F Oven!'
+            : obs.type === 'net'
+              ? 'Snared by Farmer Jeb’s Rope Net!'
+              : 'Clipped by the Carving Knife!';
         if (state.turkey.lives <= 0) {
           state.triggerCaught(state.lastCause);
           return;
         }
       }
-    } else if (!obs.closeCalled && obs.x + obs.w < state.turkey.x - 16) {
-      // Check near-miss close call bonus
-      const verticalDist = Math.abs((turkeyBox.y + turkeyBox.h / 2) - (hazardRect.y + hazardRect.h / 2));
-      if (verticalDist < 125) {
-        obs.closeCalled = true;
-        state.closeCalls += 1;
-        const pts = SCORING.closeCallPoints * state.director.routeMultiplier;
-        state.addScore(pts, `CLOSE CALL! +${pts}`, '#ffe58f');
-        sound.playCloseCall();
+    } else {
+      // Narrow-escape close call (passed an oven/knife going left, or jumped over a net passing right)
+      const clearedScroll = obs.type !== 'net' && obs.x + obs.w < state.turkey.x - 16;
+      const clearedNet = obs.type === 'net' && obs.x > state.turkey.x + 24;
+      if (!obs.closeCalled && (clearedScroll || clearedNet)) {
+        const verticalDist = Math.abs(turkeyBox.y + turkeyBox.h / 2 - (hazardRect.y + hazardRect.h / 2));
+        if (verticalDist < 138) {
+          obs.closeCalled = true;
+          state.closeCalls += 1;
+          state.narrowChain += 1;
+          state.narrowChainTimer = 6.5;
+          const tier = getStreakTier(state.narrowChain);
+          const base = obs.type === 'net' ? SCORING.netDodgePoints : SCORING.closeCallPoints;
+          const pts = base * state.director.routeMultiplier;
+          const tag = obs.type === 'net' ? `NET DODGED! +${pts}` : `${tier.label}! +${pts}`;
+          state.addScore(pts, tag, '#ffe58f');
+          particles.spawnNarrowRing(state.turkey.x, state.turkey.y - 38);
+          sound.playCloseCall();
+        }
       }
     }
   }
@@ -79,6 +95,7 @@ export function resolveCollisions(state, sound, particles) {
   if (rectsOverlap(turkeyBox, state.farmer.hitbox)) {
     if (state.turkey.takeHit(sound, particles)) {
       state.combo = 1;
+      state.narrowChain = 0;
       state.shakeTimer = 0.3;
       state.hitStopTimer = 0.05;
       state.farmer.x = Math.max(78, state.farmer.x - 90);

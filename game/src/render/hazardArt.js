@@ -1,4 +1,4 @@
-// High-contrast storybook rendering for Roasting Ovens, Carving Knives, Cover, Collectibles, and Particles.
+// 2.5D Extruded Thanksgiving Hazards (Roasting Oven, Carving Knife, Thrown Rope Net, Banquet Table, Hay Bale) & Particles.
 
 import { PALETTE } from './palette.js';
 
@@ -8,6 +8,8 @@ export function drawObstacles(ctx, obstacles, time) {
       drawRoastingOven(ctx, obs, time);
     } else if (obs.type === 'knife') {
       drawCarvingKnife(ctx, obs, time);
+    } else if (obs.type === 'net') {
+      drawThrownNet(ctx, obs);
     } else if (obs.type === 'hay') {
       drawHayBale(ctx, obs);
     } else if (obs.type === 'table') {
@@ -22,44 +24,76 @@ function drawRoastingOven(ctx, obs, time) {
   ctx.save();
   ctx.translate(obs.x, obs.y);
 
-  // Warm orange glow pool cast onto the floor in front of the oven
-  const floorGlow = ctx.createRadialGradient(obs.w / 2, obs.h + 4, 10, obs.w / 2, obs.h + 4, 88);
-  floorGlow.addColorStop(0, 'rgba(255, 136, 36, 0.5)');
-  floorGlow.addColorStop(1, 'rgba(255, 118, 32, 0)');
+  // Intense warm firelight pool spilling onto the 2.5D floor
+  const floorGlow = ctx.createRadialGradient(obs.w / 2, obs.h + 4, 12, obs.w / 2, obs.h + 4, 118);
+  floorGlow.addColorStop(0, 'rgba(255, 142, 38, 0.62)');
+  floorGlow.addColorStop(0.55, 'rgba(255, 96, 24, 0.26)');
+  floorGlow.addColorStop(1, 'rgba(255, 80, 18, 0)');
   ctx.fillStyle = floorGlow;
   ctx.beginPath();
-  ctx.ellipse(obs.w / 2, obs.h + 4, 88, 22, 0, 0, Math.PI * 2);
+  ctx.ellipse(obs.w / 2, obs.h + 4, 118, 28, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Rising heat shimmer & wavy heat lines above oven
-  const heatAlpha = 0.34 + Math.sin(obs.heatPhase) * 0.12;
-  const heatGrad = ctx.createLinearGradient(obs.w / 2, 10, obs.w / 2, -68);
+  // Rising heat shimmer & wavy heat lines
+  const heatAlpha = 0.36 + Math.sin(obs.heatPhase) * 0.12;
+  const heatGrad = ctx.createLinearGradient(obs.w / 2, 10, obs.w / 2, -74);
   heatGrad.addColorStop(0, `rgba(255, 118, 32, ${heatAlpha})`);
   heatGrad.addColorStop(1, 'rgba(255, 118, 32, 0)');
   ctx.fillStyle = heatGrad;
-  ctx.fillRect(8, -64, obs.w - 16, 74);
+  ctx.fillRect(8, -70, obs.w - 16, 80);
 
-  ctx.strokeStyle = 'rgba(255, 220, 135, 0.65)';
+  ctx.strokeStyle = 'rgba(255, 224, 140, 0.7)';
   ctx.lineWidth = 2.5;
   for (let w = 0; w < 3; w++) {
-    const wx = 26 + w * 30;
+    const wx = 26 + w * 32;
     ctx.beginPath();
     ctx.moveTo(wx, -6);
-    ctx.quadraticCurveTo(wx + Math.sin(time * 7 + w) * 8, -26, wx, -46);
+    ctx.quadraticCurveTo(wx + Math.sin(time * 7 + w) * 8, -28, wx, -50);
     ctx.stroke();
   }
 
   // Stovepipe chimney
-  ctx.fillStyle = '#2a211f';
+  ctx.fillStyle = '#241c1a';
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
-  ctx.fillRect(obs.w - 30, -28, 20, 32);
-  ctx.strokeRect(obs.w - 30, -28, 20, 32);
+  ctx.fillRect(obs.w - 30, -32, 22, 36);
+  ctx.strokeRect(obs.w - 30, -32, 22, 36);
 
-  // Cast-iron oven chassis
+  // 2.5D Extruded right side panel & angled stovetop depth plane
+  ctx.fillStyle = '#1f1816';
+  ctx.beginPath();
+  ctx.moveTo(obs.w, 0);
+  ctx.lineTo(obs.w + 16, -12);
+  ctx.lineTo(obs.w + 16, obs.h - 14);
+  ctx.lineTo(obs.w, obs.h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#473934';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(16, -12);
+  ctx.lineTo(obs.w + 16, -12);
+  ctx.lineTo(obs.w, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Simmering copper pot sitting on the 2.5D stovetop!
+  ctx.fillStyle = '#c86b31';
+  ctx.beginPath();
+  ctx.roundRect(18, -28, 38, 22, [4, 4, 8, 8]);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f4b942';
+  ctx.fillRect(15, -31, 44, 6);
+  ctx.strokeRect(15, -31, 44, 6);
+
+  // Front cast-iron oven chassis
   ctx.fillStyle = PALETTE.ovenBody;
   ctx.beginPath();
-  ctx.roundRect(0, 0, obs.w, obs.h, [10, 10, 4, 4]);
+  ctx.roundRect(0, 0, obs.w, obs.h, [6, 6, 4, 4]);
   ctx.fill();
   ctx.stroke();
 
@@ -75,44 +109,53 @@ function drawRoastingOven(ctx, obs, time) {
 
   // Blazing open firebox window
   const flicker = Math.sin(time * 18 + obs.heatPhase) * 4.5;
-  const fireGrad = ctx.createRadialGradient(obs.w / 2, 74, 8, obs.w / 2, 74, 52);
+  const fireGrad = ctx.createRadialGradient(obs.w / 2, 76, 8, obs.w / 2, 76, 56);
   fireGrad.addColorStop(0, PALETTE.ovenGlowCore);
-  fireGrad.addColorStop(0.52, PALETTE.ovenGlowMid);
+  fireGrad.addColorStop(0.5, PALETTE.ovenGlowMid);
   fireGrad.addColorStop(1, PALETTE.ovenGlowOuter);
   ctx.fillStyle = fireGrad;
   ctx.beginPath();
-  ctx.roundRect(14, 34, obs.w - 28, 62, 8);
+  ctx.roundRect(14, 35, obs.w - 28, 65, 8);
   ctx.fill();
   ctx.stroke();
 
-  // Animated dancing flames inside oven
-  ctx.fillStyle = '#fff5b8';
+  // Multi-layered volumetric dancing flames
+  ctx.fillStyle = '#ff9c3b';
   for (let i = 0; i < 3; i++) {
-    const fx = 30 + i * 26;
-    const fh = 24 + ((i === 1 ? 11 : 0) + flicker);
+    const fx = 30 + i * 29;
+    const fh = 30 + ((i === 1 ? 12 : 0) + flicker);
     ctx.beginPath();
-    ctx.moveTo(fx - 11, 93);
-    ctx.quadraticCurveTo(fx, 93 - fh * 1.45, fx + 11, 93);
+    ctx.moveTo(fx - 15, 96);
+    ctx.quadraticCurveTo(fx, 96 - fh * 1.4, fx + 15, 96);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#fff9c4';
+  for (let i = 0; i < 3; i++) {
+    const fx = 30 + i * 29;
+    const fh = 22 + ((i === 1 ? 9 : 0) + flicker * 0.7);
+    ctx.beginPath();
+    ctx.moveTo(fx - 9, 96);
+    ctx.quadraticCurveTo(fx, 96 - fh * 1.35, fx + 9, 96);
     ctx.fill();
   }
 
   // Metal roasting rack bars + brass oven handle
-  ctx.strokeStyle = 'rgba(36, 19, 12, 0.72)';
+  ctx.strokeStyle = 'rgba(36, 19, 12, 0.74)';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(16, 72);
-  ctx.lineTo(obs.w - 16, 72);
+  ctx.moveTo(16, 74);
+  ctx.lineTo(obs.w - 16, 74);
   ctx.stroke();
 
   ctx.fillStyle = '#f4b942';
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(26, 28, obs.w - 52, 6, 3);
+  ctx.roundRect(26, 29, obs.w - 52, 6, 3);
   ctx.fill();
   ctx.stroke();
 
-  // Oven legs
+  // Cast-iron legs
   ctx.fillStyle = PALETTE.ink;
   ctx.fillRect(8, obs.h - 8, 14, 10);
   ctx.fillRect(obs.w - 22, obs.h - 8, 14, 10);
@@ -131,7 +174,7 @@ function drawCarvingKnife(ctx, obs, time) {
     ctx.lineTo(obs.x + obs.w / 2, obs.y + obs.h / 2);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 240, 210, 0.34)';
+    ctx.strokeStyle = 'rgba(255, 240, 210, 0.36)';
     ctx.lineWidth = 2.5;
     ctx.setLineDash([8, 8]);
     ctx.beginPath();
@@ -143,53 +186,47 @@ function drawCarvingKnife(ctx, obs, time) {
   const cx = obs.x + obs.w / 2;
   const cy = obs.y + obs.h / 2;
   ctx.translate(cx, cy);
-  ctx.scale(1.26, 1.26);
+  ctx.scale(1.28, 1.28);
   ctx.rotate(obs.mode === 'swing' ? -obs.angle : obs.angle);
 
-  // High-contrast gold & crimson slash swoosh behind blade
-  ctx.strokeStyle = 'rgba(255, 118, 72, 0.65)';
+  // Double crimson & gold slash swoosh
+  ctx.strokeStyle = 'rgba(255, 112, 64, 0.68)';
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(0, 0, 48, -0.75, 0.55);
+  ctx.arc(0, 0, 49, -0.78, 0.58);
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(255, 240, 175, 0.72)';
+  ctx.strokeStyle = 'rgba(255, 240, 175, 0.78)';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(0, 0, 41, -0.65, 0.45);
+  ctx.arc(0, 0, 42, -0.68, 0.48);
   ctx.stroke();
 
-  // Gleaming steel carving blade
-  ctx.fillStyle = PALETTE.steelLight;
+  // Metallic gradient carving blade
+  const bladeGrad = ctx.createLinearGradient(-44, -12, 14, 12);
+  bladeGrad.addColorStop(0, '#ffffff');
+  bladeGrad.addColorStop(0.55, PALETTE.steelLight);
+  bladeGrad.addColorStop(1, '#98a9b8');
+  ctx.fillStyle = bladeGrad;
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(-44, -5);
+  ctx.moveTo(-45, -5);
   ctx.lineTo(14, -13);
   ctx.lineTo(14, 11);
-  ctx.quadraticCurveTo(-18, 14, -44, -5);
+  ctx.quadraticCurveTo(-18, 14, -45, -5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Metallic bevel sheen
-  ctx.fillStyle = PALETTE.steelMid;
-  ctx.beginPath();
-  ctx.moveTo(-36, -2);
-  ctx.lineTo(11, -5);
-  ctx.lineTo(11, 2);
-  ctx.lineTo(-27, 3);
-  ctx.closePath();
-  ctx.fill();
-
-  // Animated specular glint star on blade tip
-  const glint = 0.6 + Math.abs(Math.sin(time * 9)) * 0.55;
+  // Specular star glint on tip
+  const glint = 0.65 + Math.abs(Math.sin(time * 10)) * 0.55;
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(-32, -4, 3.5 * glint, 0, Math.PI * 2);
+  ctx.arc(-33, -4, 3.8 * glint, 0, Math.PI * 2);
   ctx.fill();
 
-  // Wooden handle + brass bolster & rivets
+  // Wooden handle + brass rivets
   ctx.fillStyle = '#5c2e16';
   ctx.beginPath();
   ctx.roundRect(14, -8, 29, 16, 5);
@@ -204,20 +241,99 @@ function drawCarvingKnife(ctx, obs, time) {
   ctx.restore();
 }
 
-function drawHayBale(ctx, obs) {
+function drawThrownNet(ctx, obs) {
   ctx.save();
-  ctx.translate(obs.x, obs.y);
-  ctx.fillStyle = PALETTE.hayMid;
+  const cx = obs.x + obs.w / 2;
+  const cy = obs.y + obs.h / 2;
+  ctx.translate(cx, cy);
+  ctx.rotate(obs.angle);
+
+  // Trailing golden arc swoosh
+  ctx.strokeStyle = 'rgba(255, 224, 130, 0.48)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 42, Math.PI * 0.65, Math.PI * 1.45);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Translucent rope net body
+  ctx.fillStyle = 'rgba(244, 211, 146, 0.36)';
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(0, 0, obs.w, obs.h, 10);
+  ctx.ellipse(0, 0, 36, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Crisscross diamond rope mesh
+  ctx.strokeStyle = '#9e6c1d';
+  ctx.lineWidth = 2;
+  for (let i = -24; i <= 24; i += 12) {
+    ctx.beginPath();
+    ctx.moveTo(i, -18);
+    ctx.lineTo(i + 10, 18);
+    ctx.moveTo(i + 10, -18);
+    ctx.lineTo(i, 18);
+    ctx.stroke();
+  }
+
+  // Weighted brass snare beads on corners
+  ctx.fillStyle = '#f4b942';
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 2;
+  for (const [bx, by] of [[-32, -8], [32, -8], [-28, 14], [28, 14]]) {
+    ctx.beginPath();
+    ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawHayBale(ctx, obs) {
+  ctx.save();
+  ctx.translate(obs.x, obs.y);
+  // Cast floor shadow
+  ctx.fillStyle = 'rgba(30, 14, 7, 0.32)';
+  ctx.beginPath();
+  ctx.ellipse(obs.w / 2 + 6, obs.h + 3, obs.w * 0.56, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 3;
+
+  // 2.5D Top & Side faces
+  ctx.fillStyle = '#f7d882';
+  ctx.beginPath();
+  ctx.moveTo(4, 0);
+  ctx.lineTo(18, -11);
+  ctx.lineTo(obs.w + 14, -11);
+  ctx.lineTo(obs.w, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#b07b22';
+  ctx.beginPath();
+  ctx.moveTo(obs.w, 0);
+  ctx.lineTo(obs.w + 14, -11);
+  ctx.lineTo(obs.w + 14, obs.h - 11);
+  ctx.lineTo(obs.w, obs.h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Front face
+  ctx.fillStyle = PALETTE.hayMid;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, obs.w, obs.h, 8);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = PALETTE.hayLight;
   ctx.fillRect(6, 6, obs.w - 12, 16);
-  // Straw flecks
   ctx.strokeStyle = '#9e6c1d';
   ctx.lineWidth = 2;
   for (let i = 0; i < 4; i++) {
@@ -235,62 +351,7 @@ function drawHayBale(ctx, obs) {
   ctx.lineTo(obs.w - 24, obs.h);
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(35, 18, 11, 0.84)';
-  ctx.beginPath();
-  ctx.roundRect(obs.w / 2 - 30, -25, 60, 19, 6);
-  ctx.fill();
-  ctx.fillStyle = '#ffe58f';
-  ctx.font = '800 10px "Trebuchet MS", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('HIDE [S]', obs.w / 2, -12);
-  ctx.restore();
-}
-
-function drawKitchenTable(ctx, obs, time) {
-  ctx.save();
-  ctx.translate(obs.x, obs.y);
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 3;
-
-  // Table legs
-  ctx.fillStyle = PALETTE.woodDark;
-  ctx.fillRect(10, 20, 12, obs.h - 20);
-  ctx.strokeRect(10, 20, 12, obs.h - 20);
-  ctx.fillRect(obs.w - 22, 20, 12, obs.h - 20);
-  ctx.strokeRect(obs.w - 22, 20, 12, obs.h - 20);
-
-  // Tabletop with red & cream Thanksgiving cloth
-  ctx.fillStyle = '#fdf3dc';
-  ctx.beginPath();
-  ctx.roundRect(-4, 0, obs.w + 8, 22, 6);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#b9312a';
-  ctx.fillRect(4, 10, obs.w - 8, 8);
-
-  // Pumpkin pie + brass candlestick on tabletop for unmistakable Thanksgiving flavor!
-  ctx.fillStyle = '#d97a2b';
-  ctx.beginPath();
-  ctx.ellipse(38, -2, 20, 8, 0, Math.PI, 0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#fdf3dc';
-  ctx.beginPath();
-  ctx.arc(38, -7, 4, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Candlestick + flickering flame
-  ctx.fillStyle = '#f4b942';
-  ctx.fillRect(obs.w - 38, -14, 8, 14);
-  ctx.strokeRect(obs.w - 38, -14, 8, 14);
-  const candleFlick = Math.sin(time * 16) * 1.5;
-  ctx.fillStyle = '#ffdf73';
-  ctx.beginPath();
-  ctx.ellipse(obs.w - 34 + candleFlick * 0.4, -20, 4, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(35, 18, 11, 0.84)';
+  ctx.fillStyle = 'rgba(35, 18, 11, 0.86)';
   ctx.beginPath();
   ctx.roundRect(obs.w / 2 - 30, -34, 60, 19, 6);
   ctx.fill();
@@ -298,6 +359,91 @@ function drawKitchenTable(ctx, obs, time) {
   ctx.font = '800 10px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('HIDE [S]', obs.w / 2, -21);
+  ctx.restore();
+}
+
+function drawKitchenTable(ctx, obs, time) {
+  ctx.save();
+  ctx.translate(obs.x, obs.y);
+  // Floor shadow under banquet table
+  ctx.fillStyle = 'rgba(28, 12, 6, 0.36)';
+  ctx.beginPath();
+  ctx.ellipse(obs.w / 2 + 8, obs.h + 3, obs.w * 0.56, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 3;
+
+  // Back 2.5D legs
+  ctx.fillStyle = '#331a0d';
+  ctx.fillRect(22, 14, 10, obs.h - 22);
+  ctx.fillRect(obs.w - 10, 14, 10, obs.h - 22);
+
+  // Front oak legs
+  ctx.fillStyle = PALETTE.woodDark;
+  ctx.fillRect(10, 20, 12, obs.h - 20);
+  ctx.strokeRect(10, 20, 12, obs.h - 20);
+  ctx.fillRect(obs.w - 22, 20, 12, obs.h - 20);
+  ctx.strokeRect(obs.w - 22, 20, 12, obs.h - 20);
+
+  // 2.5D Angled tabletop surface with festive Thanksgiving runner
+  ctx.fillStyle = '#fdf3dc';
+  ctx.beginPath();
+  ctx.moveTo(-4, 0);
+  ctx.lineTo(14, -14);
+  ctx.lineTo(obs.w + 20, -14);
+  ctx.lineTo(obs.w + 8, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Front tablecloth overhang with crimson stripe
+  ctx.fillStyle = '#fdf3dc';
+  ctx.beginPath();
+  ctx.roundRect(-4, 0, obs.w + 12, 22, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#b9312a';
+  ctx.fillRect(4, 10, obs.w - 4, 8);
+
+  // Glazed Pumpkin Pie + Cranberry Bowl + 3-branch Brass Candelabra!
+  ctx.fillStyle = '#d97a2b';
+  ctx.beginPath();
+  ctx.ellipse(42, -7, 22, 9, 0, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fdf3dc';
+  ctx.beginPath();
+  ctx.arc(42, -12, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cranberry sauce dish
+  ctx.fillStyle = '#a42422';
+  ctx.beginPath();
+  ctx.ellipse(78, -6, 11, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Brass candelabra + flickering flames
+  const cx = obs.w - 26;
+  ctx.fillStyle = '#f4b942';
+  ctx.fillRect(cx - 4, -22, 8, 16);
+  ctx.strokeRect(cx - 4, -22, 8, 16);
+  const candleFlick = Math.sin(time * 16) * 1.5;
+  ctx.fillStyle = '#ffea80';
+  ctx.beginPath();
+  ctx.ellipse(cx + candleFlick * 0.4, -29, 4.5, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(35, 18, 11, 0.86)';
+  ctx.beginPath();
+  ctx.roundRect(obs.w / 2 - 28, -44, 60, 19, 6);
+  ctx.fill();
+  ctx.fillStyle = '#ffe58f';
+  ctx.font = '800 10px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('HIDE [S]', obs.w / 2 + 2, -31);
   ctx.restore();
 }
 
@@ -310,7 +456,7 @@ function drawGravySlick(ctx, obs) {
   ctx.ellipse(obs.x + obs.w / 2, obs.y + 10, obs.w / 2, 10, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#9e6232';
+  ctx.fillStyle = '#a86936';
   ctx.beginPath();
   ctx.ellipse(obs.x + obs.w * 0.42, obs.y + 8, obs.w * 0.22, 4, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -340,7 +486,7 @@ export function drawCollectibles(ctx, collectibles) {
       ctx.stroke();
     } else if (item.kind === 'acorn') {
       const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 28);
-      glow.addColorStop(0, 'rgba(255, 224, 102, 0.8)');
+      glow.addColorStop(0, 'rgba(255, 224, 102, 0.85)');
       glow.addColorStop(1, 'rgba(255, 224, 102, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
@@ -385,6 +531,19 @@ export function drawParticles(ctx, particles) {
     ctx.beginPath();
     ctx.ellipse(0, 0, leaf.size, leaf.size * 0.55, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  // Narrow-Escape kinetic rings
+  for (const ring of particles.rings) {
+    const alpha = Math.max(0, ring.life / ring.maxLife);
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.85;
+    ctx.strokeStyle = ring.color;
+    ctx.lineWidth = 4 * alpha + 1.5;
+    ctx.beginPath();
+    ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 

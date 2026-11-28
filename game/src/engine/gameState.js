@@ -1,4 +1,4 @@
-// Core game state machine: title, playing, paused, caught, escaped, live gambits, objectives, & persistence.
+// Core game state machine: title, playing, paused, caught, escaped, Biscuit the Hound, thrown rope nets, Narrow-Escape Chain, & persistence.
 
 import {
   FINISH_DISTANCE,
@@ -8,10 +8,16 @@ import {
 } from './constants.js';
 import { TurkeyPlayer } from '../entities/turkey.js';
 import { FarmerAI } from '../entities/farmer.js';
+import { BarnHound } from '../entities/hound.js';
 import { ParticleSystem } from '../entities/particles.js';
 import { StageDirector } from '../world/stages.js';
 import { ObjectiveTracker } from '../world/objectives.js';
-import { updateObstacles, createRoastingOven, createCarvingKnife } from '../world/obstacles.js';
+import {
+  updateObstacles,
+  createRoastingOven,
+  createCarvingKnife,
+  createThrownNet,
+} from '../world/obstacles.js';
 import { updateCollectibles } from '../world/collectibles.js';
 import { resolveCollisions } from './physics.js';
 
@@ -23,13 +29,14 @@ export class GameState {
     this.screenUI = screenUI;
     this.turkey = new TurkeyPlayer();
     this.farmer = new FarmerAI();
+    this.hound = new BarnHound();
     this.particles = new ParticleSystem();
     this.director = new StageDirector();
     this.objectives = new ObjectiveTracker();
     this.obstacles = [];
     this.collectibles = [];
-    this.mode = 'title'; // title | playing | paused | caught | escaped
-    this.difficulty = 'classic'; // classic | blitz
+    this.mode = 'title';
+    this.difficulty = 'classic';
     this.bestScore = this.loadBestScore();
     this.time = 0;
     this.worldX = 0;
@@ -37,8 +44,11 @@ export class GameState {
     this.score = 0;
     this.combo = 1;
     this.comboTimer = 0;
+    this.narrowChain = 0;
+    this.narrowChainTimer = 0;
     this.cornCollected = 0;
     this.closeCalls = 0;
+    this.netThrowCooldown = 6.5;
     this.shakeTimer = 0;
     this.hitStopTimer = 0;
     this.stageToastTimer = 0;
@@ -51,8 +61,11 @@ export class GameState {
   }
 
   seedTitleProps() {
-    this.obstacles = [createRoastingOven(1070, 0), createCarvingKnife(1065, 360, 'swing')];
-    this.obstacles[1].anchorX = 1125;
+    this.turkey.x = 340;
+    this.farmer.x = 122;
+    this.hound.x = 222;
+    this.obstacles = [createRoastingOven(1055, 0), createCarvingKnife(1065, 360, 'swing')];
+    this.obstacles[1].anchorX = 1120;
     this.obstacles[1].ropeLen = 190;
   }
 
@@ -85,6 +98,7 @@ export class GameState {
     this.sound.playGobble();
     this.turkey.reset();
     this.farmer.reset();
+    this.hound.reset();
     this.director.reset();
     this.objectives.reset(this.difficulty);
     if (this.difficulty === 'blitz') {
@@ -97,8 +111,11 @@ export class GameState {
     this.score = 0;
     this.combo = 1;
     this.comboTimer = 0;
+    this.narrowChain = 0;
+    this.narrowChainTimer = 0;
     this.cornCollected = 0;
     this.closeCalls = 0;
+    this.netThrowCooldown = 7.5;
     this.shakeTimer = 0;
     this.hitStopTimer = 0;
     this.stageToastTimer = 1.8;
@@ -123,6 +140,7 @@ export class GameState {
     this.mode = 'title';
     this.turkey.reset();
     this.farmer.reset();
+    this.hound.reset();
     this.collectibles = [];
     this.distance = 0;
     this.liveGambit = null;
@@ -157,13 +175,12 @@ export class GameState {
   }
 
   handleCanvasClick(x, y) {
-    // Allow clicking either button on the live HUD Risk/Reward Gambit banner
-    if (this.mode === 'playing' && this.liveGambit && y >= 126 && y <= 174) {
-      if (x >= 38 && x <= 286) {
+    if (this.mode === 'playing' && this.liveGambit && y >= 122 && y <= 170) {
+      if (x >= 32 && x <= 226) {
         this.applyChoice(true);
         return true;
       }
-      if (x >= 300 && x <= 548) {
+      if (x >= 240 && x <= 434) {
         this.applyChoice(false);
         return true;
       }
@@ -196,11 +213,12 @@ export class GameState {
     this.saveBestScore(this.score);
     this.sound.playVictory();
     this.turkey.x = 1090;
-    this.turkey.y = 592;
-    this.farmer.x = 156;
+    this.turkey.y = 586;
+    this.farmer.x = 132;
+    this.hound.x = 224;
     this.obstacles = [];
-    this.particles.spawnConfetti(640, 260, 38);
-    this.particles.spawnSparkles(1090, 520, '#ffe066', 16);
+    this.particles.spawnConfetti(640, 260, 42);
+    this.particles.spawnSparkles(1090, 515, '#ffe066', 16);
     this.screenUI.showEnd({
       escaped: true,
       score: this.score,
@@ -235,6 +253,8 @@ export class GameState {
       this.worldX += 95 * dt;
       this.turkey.runCycle += dt * 9;
       this.farmer.stride += dt * 7;
+      this.hound.stride += dt * 11;
+      this.hound.tailWag += dt * 15;
       for (const obs of this.obstacles) {
         if (obs.type === 'oven') {
           obs.heatPhase += dt * 5;
@@ -259,6 +279,7 @@ export class GameState {
     }
 
     if (this.mode === 'caught' || this.mode === 'escaped') {
+      this.hound.tailWag += dt * 8;
       this.particles.update(dt, 35);
       if (input.wasPressed('Enter') || input.wasPressed('KeyR')) {
         this.startRun();
@@ -271,20 +292,19 @@ export class GameState {
       return;
     }
 
-    if (this.shakeTimer > 0) {
-      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
-    }
-
-    if (this.stageToastTimer > 0) {
-      this.stageToastTimer = Math.max(0, this.stageToastTimer - dt);
-    }
+    if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+    if (this.stageToastTimer > 0) this.stageToastTimer = Math.max(0, this.stageToastTimer - dt);
 
     if (this.comboTimer > 0) {
       this.comboTimer -= dt;
       if (this.comboTimer <= 0) this.combo = 1;
     }
 
-    // Handle live non-blocking Risk/Reward Gambit input ([1] / [2])
+    if (this.narrowChainTimer > 0) {
+      this.narrowChainTimer -= dt;
+      if (this.narrowChainTimer <= 0) this.narrowChain = 0;
+    }
+
     if (this.liveGambit) {
       this.liveGambitTimer -= dt;
       if (input.wasPressed('Digit1')) {
@@ -302,7 +322,22 @@ export class GameState {
       this.stageToastTimer = 2.4;
       if (this.stage.id === 2) {
         this.objectives.say('JEB', 'angry', 'GET BACK IN THE ROASTING PAN!', 3.6);
+        this.netThrowCooldown = 1.6; // Hurl an exciting rope net early in Stage 3 Kitchen!
       }
+    }
+
+    // Farmer Jeb periodically throws a spinning Rope Net in Stage 2-3 when chasing!
+    this.netThrowCooldown -= dt;
+    if (
+      this.stage.id >= 1 &&
+      this.netThrowCooldown <= 0 &&
+      !this.turkey.hidden &&
+      (this.farmer.state === 'CHASE' || this.farmer.state === 'CORNERING')
+    ) {
+      this.netThrowCooldown = this.stage.id >= 2 ? 5.2 : 7.0;
+      this.obstacles.push(createThrownNet(this.farmer.x + 54, this.farmer.y - 104));
+      this.sound.playKnifeWhoosh();
+      this.particles.spawnPopup(this.farmer.x + 36, this.farmer.y - 174, 'NET OUT!', '#ffe066', 0.92);
     }
 
     const blitzBoost = this.difficulty === 'blitz' ? 1.1 : 1.0;
@@ -336,6 +371,7 @@ export class GameState {
       this.addScore(pts, txt, col);
       this.objectives.recordStealthEvade();
     });
+    this.hound.update(dt, this.turkey, this.farmer, this.sound, this.particles, this.objectives);
     updateObstacles(this.obstacles, dt, scrollSpeed, this.particles);
     updateCollectibles(this.collectibles, dt, scrollSpeed);
     this.particles.update(dt, scrollSpeed);
