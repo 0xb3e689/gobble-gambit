@@ -33,7 +33,7 @@ export function drawHUD(ctx, state) {
   if (state.combo > 1 || state.director.routeMultiplier > 1) {
     const badgeText =
       state.director.routeMultiplier > 1
-        ? `2× GAMBIT · ×${state.combo}`
+        ? `HOT ROUTE · ×${state.combo}`
         : `COMBO ×${state.combo}`;
     ctx.fillStyle = state.director.routeMultiplier > 1 ? '#c1292e' : '#d95d1e';
     ctx.strokeStyle = '#ffe58f';

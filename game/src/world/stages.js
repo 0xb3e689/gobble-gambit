@@ -37,22 +37,22 @@ export class StageDirector {
       this.choiceOfferedAt.add(1);
       return {
         id: 1,
-        title: 'BARNYARD FORK',
-        riskTitle: '[1] HOT HEARTH SPRINT',
-        riskTag: 'HIGH RISK · 2× SCORE',
-        safeTitle: '[2] HAYLOFT STEALTH',
-        safeTag: 'STEADY · +1 HEART',
+        title: 'BARNYARD GATE',
+        riskTitle: '[1] HEARTH ALLEY',
+        riskTag: 'faster ovens · 2× score',
+        safeTitle: '[2] HAYLOFT DETOUR',
+        safeTag: 'extra hay cover · +1 heart',
       };
     }
     if (distance >= 885 && !this.choiceOfferedAt.has(2)) {
       this.choiceOfferedAt.add(2);
       return {
         id: 2,
-        title: 'KITCHEN BREACH',
-        riskTitle: '[1] CARVING BLITZ',
-        riskTag: 'HIGH RISK · 2× SCORE',
-        safeTitle: '[2] TABLE STEALTH',
-        safeTag: 'STEADY · +1 HEART',
+        title: 'KITCHEN DOOR',
+        riskTitle: '[1] VAULT THE STOVE',
+        riskTag: '450°F oven line · 2× score',
+        safeTitle: '[2] UNDER THE TABLE',
+        safeTag: 'slip past Jeb · +1 heart',
       };
     }
     return null;

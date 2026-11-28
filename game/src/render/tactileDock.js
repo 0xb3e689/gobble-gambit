@@ -119,7 +119,7 @@ function drawCharacterBark(ctx, x, y, w, h, state) {
   ctx.fillStyle = '#f4b942';
   ctx.font = '900 11px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(speaker === 'TOM' ? 'TOM THE TURKEY' : 'FARMER JEB · CHASE RADIO', x + 60, y + 20);
+  ctx.fillText(speaker === 'TOM' ? 'TOM THE TURKEY' : 'FARMER JEB', x + 60, y + 20);
 
   ctx.fillStyle = '#fdf3dc';
   ctx.font = '800 14px "Trebuchet MS", sans-serif';
@@ -163,12 +163,12 @@ function drawAlertDial(ctx, cx, cy, state) {
 
   // Status caption
   const label = state.turkey.hidden
-    ? 'STEALTH: HIDDEN'
+    ? 'HIDDEN'
     : state.farmer.state === 'SUSPICIOUS'
-      ? 'ALERT: SEARCH (?)'
+      ? 'SEARCHING (?)'
       : state.farmer.state === 'PATROL'
-        ? 'ALERT: CALM'
-        : 'ALERT: CHASE (!)';
+        ? 'CLEAR'
+        : 'SPOTTED (!)';
   ctx.fillStyle = state.turkey.hidden
     ? '#9ef0c0'
     : state.farmer.state === 'SUSPICIOUS'
@@ -236,7 +236,7 @@ function drawHazardRadar(ctx, x, y, w, h, state) {
   ctx.fillStyle = '#f4b942';
   ctx.font = '900 11px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('KITCHEN & FARMYARD PROXIMITY RADAR', x + 12, y + 18);
+  ctx.fillText('WATCH OUT AHEAD', x + 12, y + 18);
 
   const lamps = [
     { label: 'OVEN 450°F', active: ovenNear, onCol: '#ff7b29', textCol: '#fff8e7' },
@@ -282,7 +282,7 @@ export function drawEscapeChecklist(ctx, state) {
   ctx.fillStyle = '#f4b942';
   ctx.font = '900 11px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('ESCAPE OBJECTIVES', cardX + 12, cardY + 19);
+  ctx.fillText('ESCAPE PLAN', cardX + 12, cardY + 19);
 
   state.objectives.objectives.forEach((obj, i) => {
     const ry = cardY + 38 + i * 20;
@@ -311,14 +311,25 @@ export function drawLiveGambitBanner(ctx, state) {
   ctx.fill();
   ctx.stroke();
 
-  // Header + countdown pill
-  ctx.fillStyle = '#f4b942';
-  ctx.font = '900 12px "Trebuchet MS", sans-serif';
+  // Header + diegetic YOUR CALL pill + countdown
+  ctx.fillStyle = '#fdf3dc';
+  ctx.font = '900 13px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`⚡ LIVE RISK/REWARD GAMBIT · ${choice.title}`, boxX + 14, boxY + 21);
+  ctx.fillText(choice.title, boxX + 14, boxY + 21);
+
+  const pillX = boxX + 14 + ctx.measureText(choice.title).width + 10;
+  ctx.fillStyle = '#d95d1e';
+  ctx.beginPath();
+  ctx.roundRect(pillX, boxY + 8, 76, 17, 5);
+  ctx.fill();
+  ctx.fillStyle = '#fffaf0';
+  ctx.font = '900 10px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('YOUR CALL', pillX + 38, boxY + 20);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ffcf56';
+  ctx.font = '900 12px "Trebuchet MS", sans-serif';
   ctx.fillText(`${Math.ceil(state.liveGambitTimer)}s`, boxX + boxW - 14, boxY + 21);
 
   // Two crisp side-by-side decision buttons ([1] Risk vs [2] Safe)

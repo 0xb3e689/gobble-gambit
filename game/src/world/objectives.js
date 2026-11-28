@@ -16,9 +16,9 @@ export class ObjectiveTracker {
       timer: 3.2,
     };
     this.objectives = [
-      { id: 'farm', label: 'Clear Autumn Farmyard', done: false, bonus: 300 },
-      { id: 'skill', label: 'Stealth Hide or 3 Close Calls', done: false, bonus: 350 },
-      { id: 'escape', label: 'Burst Kitchen Freedom Door', done: false, bonus: 500 },
+      { id: 'farm', label: 'Clear the Farmyard', done: false, bonus: 300 },
+      { id: 'skill', label: 'Slip Past Jeb or 3 Dodges', done: false, bonus: 350 },
+      { id: 'escape', label: 'Reach the Back Door', done: false, bonus: 500 },
     ];
   }
 

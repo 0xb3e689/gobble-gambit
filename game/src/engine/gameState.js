@@ -144,12 +144,12 @@ export class GameState {
     if (!isRisky && this.turkey.lives < this.turkey.maxLives) {
       this.turkey.lives += 1;
       this.particles.spawnPopup(this.turkey.x + 24, this.turkey.y - 110, '+1 HEART!', '#9ef0c0', 1.05);
-      this.objectives.say('TOM', 'triumph', 'SMART COVER! STAYING SHARP!', 2.6);
+      this.objectives.say('TOM', 'triumph', 'SMART DETOUR! STAYING SHARP!', 2.6);
     } else if (isRisky) {
-      this.particles.spawnPopup(this.turkey.x + 24, this.turkey.y - 110, '2× GAMBIT ACTIVE!', '#ffe066', 1.05);
-      this.objectives.say('TOM', 'triumph', 'HIGH HEAT, DOUBLE REWARD!', 2.6);
+      this.particles.spawnPopup(this.turkey.x + 24, this.turkey.y - 110, 'HOT ROUTE · 2×!', '#ffe066', 1.05);
+      this.objectives.say('TOM', 'triumph', 'TOO FAST FOR THE ROASTING PAN!', 2.6);
     } else {
-      this.particles.spawnPopup(this.turkey.x + 24, this.turkey.y - 110, 'STEADY ROUTE!', '#b7e4c7', 1.0);
+      this.particles.spawnPopup(this.turkey.x + 24, this.turkey.y - 110, 'DETOUR TAKEN!', '#b7e4c7', 1.0);
     }
     this.liveGambit = null;
     this.liveGambitTimer = 0;
