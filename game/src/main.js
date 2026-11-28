@@ -22,7 +22,7 @@ const screenUI = new ScreenUI(overlay, {
   onStart: () => state.startRun(),
   onTitle: () => state.returnToTitle(),
   onResume: () => state.togglePause(),
-  onChoose: (isRisky) => state.applyChoice(isRisky),
+  onDifficulty: (mode) => state.setDifficulty(mode),
   onToggleMute: () => sound.toggleMute(),
 });
 
@@ -51,7 +51,7 @@ function renderFrame() {
   });
   drawParticles(ctx, state.particles);
 
-  if (state.mode === 'playing' || state.mode === 'choice' || state.mode === 'paused') {
+  if (state.mode === 'playing' || state.mode === 'paused') {
     drawHUD(ctx, state);
   }
 
@@ -62,6 +62,10 @@ let lastTs = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTs) / 1000);
   lastTs = now;
+  // Route canvas clicks on live HUD Gambit buttons before Feather Dash consumes the click
+  if (input.mouseClicked && state.handleCanvasClick(input.mouseX, input.mouseY)) {
+    input.mouseClicked = false;
+  }
   state.update(dt, input);
   renderFrame();
   input.endFrame();

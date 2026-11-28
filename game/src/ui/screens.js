@@ -1,4 +1,4 @@
-// Overlay UI screens: Title Screen, Mid-Run Route Choice, Pause, and Escaped / Caught End Screen.
+// Overlay UI screens: Title Screen (with mode selector & 3-stage roadmap), Pause, and Escaped / Caught End Screen.
 
 import { getMedalForScore, FINISH_DISTANCE } from '../engine/constants.js';
 
@@ -24,7 +24,7 @@ export class ScreenUI {
     this.el.innerHTML = '';
   }
 
-  showTitle(bestScore) {
+  showTitle(bestScore, difficulty = 'classic') {
     if (this.activeScreen === 'title') return;
     this.activeScreen = 'title';
     this.el.className = 'overlay-layer interactive';
@@ -33,18 +33,31 @@ export class ScreenUI {
         ${FEATHER_CREST_SVG}
         <div class="ribbon-tag">Thanksgiving Great Escape</div>
         <h1 class="game-title">Gobble Gambit</h1>
-        <p class="game-subtitle">Outsmart Farmer Jeb, dodge the Roasting Oven &amp; Carving Knife, and sprint from Farmyard to Kitchen Freedom!</p>
+        <p class="game-subtitle">Outsmart Farmer Jeb, hide in cover, dodge the 450°F Oven &amp; Carving Knife, and beat the Dinner Bell!</p>
+        <div class="journey-strip">
+          <span class="journey-pill">1. Farmyard</span>
+          <span class="journey-arrow">→</span>
+          <span class="journey-pill">2. Smokehouse</span>
+          <span class="journey-arrow">→</span>
+          <span class="journey-pill">3. Harvest Kitchen</span>
+          <span class="journey-arrow">→</span>
+          <span class="journey-pill goal">Freedom Door</span>
+        </div>
         <div class="controls-grid">
           <div class="control-item"><span class="kbd">A / D</span> Move left &amp; right</div>
-          <div class="control-item"><span class="kbd">W / Space</span> Jump &amp; Hold Flutter</div>
-          <div class="control-item"><span class="kbd">S / Shift</span> Duck &amp; Hide in Cover</div>
+          <div class="control-item"><span class="kbd">W / Space</span> Jump &amp; Flutter</div>
+          <div class="control-item"><span class="kbd">S / Shift</span> Duck &amp; Hide</div>
           <div class="control-item"><span class="kbd">E / Click</span> Feather Dash</div>
+        </div>
+        <div class="mode-row">
+          <button id="btn-mode-classic" class="mode-pill ${difficulty === 'classic' ? 'active' : ''}">Classic Escape</button>
+          <button id="btn-mode-blitz" class="mode-pill ${difficulty === 'blitz' ? 'active' : ''}">Blitz Mode (2× Score)</button>
         </div>
         <div class="btn-row">
           <button id="btn-play" class="action-btn">Play Escape</button>
           <button id="btn-mute" class="action-btn secondary">Sound: ON</button>
         </div>
-        ${bestScore > 0 ? `<p style="margin-top:10px;font-size:13px;font-weight:800;color:#6c3b1e;">BEST ESCAPE SCORE: ${bestScore.toLocaleString('en-US')}</p>` : ''}
+        ${bestScore > 0 ? `<p style="margin-top:8px;font-size:12px;font-weight:800;color:#6c3b1e;">BEST ESCAPE SCORE: ${bestScore.toLocaleString('en-US')}</p>` : ''}
       </section>
     `;
     this.el.querySelector('#btn-play').addEventListener('click', () => this.callbacks.onStart());
@@ -52,6 +65,18 @@ export class ScreenUI {
     muteBtn.addEventListener('click', () => {
       const muted = this.callbacks.onToggleMute();
       muteBtn.textContent = muted ? 'Sound: OFF' : 'Sound: ON';
+    });
+    const classicBtn = this.el.querySelector('#btn-mode-classic');
+    const blitzBtn = this.el.querySelector('#btn-mode-blitz');
+    classicBtn.addEventListener('click', () => {
+      this.callbacks.onDifficulty('classic');
+      classicBtn.classList.add('active');
+      blitzBtn.classList.remove('active');
+    });
+    blitzBtn.addEventListener('click', () => {
+      this.callbacks.onDifficulty('blitz');
+      blitzBtn.classList.add('active');
+      classicBtn.classList.remove('active');
     });
   }
 
@@ -74,34 +99,7 @@ export class ScreenUI {
     this.el.querySelector('#btn-restart').addEventListener('click', () => this.callbacks.onStart());
   }
 
-  showChoice(choice) {
-    if (this.activeScreen === `choice-${choice.id}`) return;
-    this.activeScreen = `choice-${choice.id}`;
-    this.el.className = 'overlay-layer interactive';
-    this.el.innerHTML = `
-      <section class="card-panel choice-card">
-        <div class="ribbon-tag">Mid-Run Decision</div>
-        <h2 class="game-title" style="font-size:34px;">${choice.title}</h2>
-        <p class="game-subtitle" style="margin-bottom:8px;">${choice.subtitle}</p>
-        <div class="choice-grid">
-          <button id="btn-risk" class="choice-btn risk">
-            <div class="choice-head">${choice.riskTitle}</div>
-            <div class="choice-desc">${choice.riskDesc}</div>
-            <span class="choice-tag">${choice.riskTag}</span>
-          </button>
-          <button id="btn-safe" class="choice-btn safe">
-            <div class="choice-head">${choice.safeTitle}</div>
-            <div class="choice-desc">${choice.safeDesc}</div>
-            <span class="choice-tag">${choice.safeTag}</span>
-          </button>
-        </div>
-      </section>
-    `;
-    this.el.querySelector('#btn-risk').addEventListener('click', () => this.callbacks.onChoose(true));
-    this.el.querySelector('#btn-safe').addEventListener('click', () => this.callbacks.onChoose(false));
-  }
-
-  showEnd({ escaped, score, bestScore, distance, cornCollected, closeCalls, cause }) {
+  showEnd({ escaped, score, bestScore, distance, cornCollected, closeCalls, timeBonus = 0, cause }) {
     const key = escaped ? 'escaped' : 'caught';
     if (this.activeScreen === key) return;
     this.activeScreen = key;
@@ -111,11 +109,20 @@ export class ScreenUI {
     const fmtDist = `${Math.floor(distance).toLocaleString('en-US')}m`;
     this.el.className = 'overlay-layer interactive';
     this.el.innerHTML = `
-      <section class="card-panel" style="max-width:660px;padding:22px 30px;">
+      <section class="card-panel" style="max-width:670px;padding:20px 28px;">
         ${escaped ? FEATHER_CREST_SVG : ''}
-        <div class="ribbon-tag ${escaped ? 'escaped' : ''}">${escaped ? 'Thanksgiving Dinner Cancelled! · 3/3 Stages Cleared' : 'Caught Before Dessert!'}</div>
-        <h2 class="game-title" style="font-size:44px;">${escaped ? 'ESCAPED!' : 'CAUGHT!'}</h2>
-        <p class="game-subtitle">${escaped ? 'You outsmarted Farmer Jeb, cleared the 450°F Roasting Ovens &amp; Carving Knives, and burst through the Kitchen Freedom Door!' : cause}</p>
+        <div class="ribbon-tag ${escaped ? 'escaped' : ''}">${escaped ? 'Thanksgiving Dinner Cancelled! · Beat the Bell' : 'Caught Before Dessert!'}</div>
+        <h2 class="game-title" style="font-size:42px;">${escaped ? 'ESCAPED!' : 'CAUGHT!'}</h2>
+        <p class="game-subtitle" style="margin-bottom:10px;">${escaped ? `You outsmarted Farmer Jeb, cleared the 450°F Roasting Ovens &amp; Carving Knives, and earned a +${timeBonus} Dinner Bell Time Bonus!` : cause}</p>
+        ${
+          escaped
+            ? `<div class="journey-strip" style="margin-bottom:10px;">
+                <span class="journey-pill cleared">✓ Farmyard</span>
+                <span class="journey-pill cleared">✓ Smokehouse</span>
+                <span class="journey-pill cleared">✓ Harvest Kitchen</span>
+              </div>`
+            : ''
+        }
         <div class="medal-banner">★ ${medal.title} ★</div>
         <div class="stats-grid">
           <div class="stat-box"><div class="stat-label">Final Score</div><div class="stat-value">${fmtScore}</div></div>
@@ -127,7 +134,7 @@ export class ScreenUI {
           <button id="btn-restart" class="action-btn">Play Again [Enter]</button>
           <button id="btn-title" class="action-btn secondary">Title Screen</button>
         </div>
-        <p style="margin-top:10px;font-size:13px;font-weight:800;color:#6c3b1e;">BEST SCORE: ${fmtBest} · GOAL: ${FINISH_DISTANCE.toLocaleString('en-US')}m</p>
+        <p style="margin-top:9px;font-size:13px;font-weight:800;color:#6c3b1e;">BEST SCORE: ${fmtBest} · GOAL: ${FINISH_DISTANCE.toLocaleString('en-US')}m</p>
       </section>
     `;
     this.el.querySelector('#btn-restart').addEventListener('click', () => this.callbacks.onStart());

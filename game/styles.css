@@ -74,12 +74,66 @@ html, body {
 
 .card-panel.title-card {
   position: absolute;
-  top: 38%;
+  top: 34.5%;
   left: 50%;
   transform: translate(-50%, -50%);
-  max-width: 610px;
-  padding: 20px 28px;
+  max-width: 635px;
+  padding: 13px 24px;
   background: rgba(253, 243, 220, 0.94);
+}
+
+.journey-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.journey-pill {
+  background: #fff9eb;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #4d2614;
+}
+
+.journey-pill.goal,
+.journey-pill.cleared {
+  background: #d8f3dc;
+  color: #1b4332;
+}
+
+.journey-arrow {
+  font-weight: 900;
+  color: #a42422;
+}
+
+.mode-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mode-pill {
+  appearance: none;
+  background: #fff9eb;
+  color: #4d2614;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.mode-pill.active {
+  background: var(--crimson);
+  color: #fffaf0;
 }
 
 .card-panel.choice-card {
