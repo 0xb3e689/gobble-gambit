@@ -1,4 +1,4 @@
-// Particle effects (feathers, embers, steam, autumn leaves) and floating comic popups.
+// Particle effects (feathers, embers, steam, dust puffs, confetti, autumn leaves) and crisp comic popups.
 
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../engine/constants.js';
 
@@ -13,7 +13,7 @@ export class ParticleSystem {
   seedAmbientLeaves() {
     this.leaves = [];
     const colors = ['#d95d1e', '#f4b942', '#a42422', '#e78b33'];
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 20; i++) {
       this.leaves.push({
         x: Math.random() * CANVAS_WIDTH,
         y: Math.random() * (CANVAS_HEIGHT - 120),
@@ -28,22 +28,40 @@ export class ParticleSystem {
   }
 
   spawnFeathers(x, y, count = 10) {
-    const colors = ['#a42422', '#e06d24', '#f4b942', '#5b2e1a'];
+    const colors = ['#a42422', '#e06d24', '#f4b942', '#6c341d', '#fdf3dc'];
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 90 + Math.random() * 210;
+      const spd = 95 + Math.random() * 215;
       this.particles.push({
         kind: 'feather',
         x,
         y,
-        vx: Math.cos(ang) * spd - 40,
-        vy: Math.sin(ang) * spd - 90,
-        size: 7 + Math.random() * 6,
+        vx: Math.cos(ang) * spd - 55,
+        vy: Math.sin(ang) * spd - 95,
+        size: 8 + Math.random() * 6,
         angle: ang,
-        spin: (Math.random() - 0.5) * 8,
-        life: 0.55 + Math.random() * 0.45,
-        maxLife: 1.0,
+        spin: (Math.random() - 0.5) * 9,
+        life: 0.6 + Math.random() * 0.45,
+        maxLife: 1.05,
         color: colors[i % colors.length],
+      });
+    }
+  }
+
+  spawnDust(x, y, count = 4) {
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        kind: 'dust',
+        x: x + (Math.random() - 0.5) * 18,
+        y: y - Math.random() * 6,
+        vx: -65 - Math.random() * 65,
+        vy: -18 - Math.random() * 38,
+        size: 6 + Math.random() * 6,
+        angle: 0,
+        spin: 0,
+        life: 0.34 + Math.random() * 0.2,
+        maxLife: 0.54,
+        color: '#e6c999',
       });
     }
   }
@@ -53,15 +71,15 @@ export class ParticleSystem {
     for (let i = 0; i < count; i++) {
       this.particles.push({
         kind: 'ember',
-        x: x + (Math.random() - 0.5) * 34,
+        x: x + (Math.random() - 0.5) * 44,
         y,
-        vx: (Math.random() - 0.5) * 50 - 30,
-        vy: -70 - Math.random() * 110,
-        size: 3 + Math.random() * 4,
+        vx: (Math.random() - 0.5) * 55 - 30,
+        vy: -80 - Math.random() * 120,
+        size: 3 + Math.random() * 4.5,
         angle: 0,
         spin: 0,
-        life: 0.45 + Math.random() * 0.4,
-        maxLife: 0.85,
+        life: 0.5 + Math.random() * 0.42,
+        maxLife: 0.92,
         color: colors[i % colors.length],
       });
     }
@@ -70,15 +88,15 @@ export class ParticleSystem {
   spawnSteam(x, y) {
     this.particles.push({
       kind: 'steam',
-      x: x + (Math.random() - 0.5) * 28,
+      x: x + (Math.random() - 0.5) * 32,
       y,
-      vx: -35 + (Math.random() - 0.5) * 25,
-      vy: -65 - Math.random() * 45,
-      size: 12 + Math.random() * 14,
+      vx: -35 + (Math.random() - 0.5) * 28,
+      vy: -68 - Math.random() * 48,
+      size: 11 + Math.random() * 14,
       angle: 0,
       spin: 0,
-      life: 0.65,
-      maxLife: 0.65,
+      life: 0.68,
+      maxLife: 0.68,
       color: '#fff6e5',
     });
   }
@@ -90,34 +108,55 @@ export class ParticleSystem {
         kind: 'spark',
         x,
         y,
-        vx: Math.cos(ang) * 140,
-        vy: Math.sin(ang) * 140 - 30,
-        size: 5 + Math.random() * 3,
+        vx: Math.cos(ang) * 145,
+        vy: Math.sin(ang) * 145 - 30,
+        size: 5 + Math.random() * 3.5,
         angle: ang,
         spin: 4,
-        life: 0.4,
-        maxLife: 0.4,
+        life: 0.42,
+        maxLife: 0.42,
         color,
       });
     }
   }
 
+  spawnConfetti(x, y, count = 28) {
+    const colors = ['#f4b942', '#e06d24', '#a42422', '#52b788', '#fdf3dc'];
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
+      const spd = 140 + Math.random() * 280;
+      this.particles.push({
+        kind: 'confetti',
+        x: x + (Math.random() - 0.5) * 180,
+        y: y + (Math.random() - 0.5) * 60,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 90,
+        size: 7 + Math.random() * 5,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 11,
+        life: 1.8 + Math.random() * 1.1,
+        maxLife: 2.9,
+        color: colors[i % colors.length],
+      });
+    }
+  }
+
   spawnPopup(x, y, text, color = '#fdf3dc', scale = 1) {
-    let adjustedY = y;
+    let adjustedY = Math.max(124, y);
     for (const existing of this.popups) {
-      if (Math.abs(existing.x - x) < 110 && Math.abs(existing.y - adjustedY) < 28) {
-        adjustedY -= 30;
+      if (Math.abs(existing.x - x) < 135 && Math.abs(existing.y - adjustedY) < 34) {
+        adjustedY -= 34;
       }
     }
     this.popups.push({
       x,
-      y: adjustedY,
+      y: Math.max(112, adjustedY),
       text,
       color,
       scale,
-      vy: -58,
-      life: 0.95,
-      maxLife: 0.95,
+      vy: -54,
+      life: 0.92,
+      maxLife: 0.92,
     });
   }
 
@@ -145,12 +184,12 @@ export class ParticleSystem {
       }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      if (p.kind === 'feather') {
-        p.vy += 260 * dt;
+      if (p.kind === 'feather' || p.kind === 'confetti') {
+        p.vy += (p.kind === 'confetti' ? 210 : 260) * dt;
         p.vx *= 0.985;
         p.angle += p.spin * dt;
-      } else if (p.kind === 'steam') {
-        p.size += 18 * dt;
+      } else if (p.kind === 'steam' || p.kind === 'dust') {
+        p.size += (p.kind === 'steam' ? 18 : 10) * dt;
       }
     }
 
@@ -158,7 +197,7 @@ export class ParticleSystem {
       const pop = this.popups[i];
       pop.life -= dt;
       pop.y += pop.vy * dt;
-      pop.vy *= 0.95;
+      pop.vy *= 0.94;
       if (pop.life <= 0) this.popups.splice(i, 1);
     }
   }

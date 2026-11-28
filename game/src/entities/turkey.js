@@ -1,4 +1,4 @@
-// Player turkey entity: movement, coyote-time jumping, wing flutter glide, stealth hiding, and feather dash.
+// Player turkey entity: movement, coyote-time jump, flutter glide, stealth hiding, feather dash, and squash-and-stretch.
 
 import { GROUND_Y, PHYSICS, CANVAS_WIDTH } from '../engine/constants.js';
 
@@ -30,7 +30,10 @@ export class TurkeyPlayer {
     this.wingFlap = 0;
     this.squashX = 1;
     this.squashY = 1;
+    this.pitchAngle = 0;
+    this.footstepTimer = 0;
     this.flutterSoundTick = 0;
+    this.flutterFeatherTick = 0;
   }
 
   get hurtbox() {
@@ -56,7 +59,6 @@ export class TurkeyPlayer {
       this.jumpBufferTimer = PHYSICS.jumpBuffer;
     }
 
-    // Horizontal control
     let moveDir = 0;
     if (input.moveLeft) moveDir -= 1;
     if (input.moveRight) moveDir += 1;
@@ -69,12 +71,12 @@ export class TurkeyPlayer {
       this.dashTimer = PHYSICS.dashDuration;
       this.dashCooldown = PHYSICS.dashCooldown;
       this.ducking = false;
-      this.vy = Math.min(this.vy, -120);
-      this.squashX = 1.32;
-      this.squashY = 0.78;
+      this.vy = Math.min(this.vy, -125);
+      this.squashX = 1.34;
+      this.squashY = 0.76;
       sound.playDash();
-      particles.spawnFeathers(this.x - 12, this.y - 30, 12);
-      particles.spawnPopup(this.x + 10, this.y - 78, 'FEATHER DASH!', '#ffe066', 0.95);
+      particles.spawnFeathers(this.x - 16, this.y - 34, 14);
+      particles.spawnPopup(this.x + 28, this.y - 118, 'FEATHER DASH!', '#ffe066', 0.95);
     }
 
     if (this.dashTimer > 0) {
@@ -85,7 +87,6 @@ export class TurkeyPlayer {
       if (moveDir !== 0) {
         this.vx = moveDir * speed;
       } else {
-        // Gentle camera recentering toward x=360 so players keep generous sightline ahead
         const drift = 360 - this.x;
         this.vx = Math.abs(drift) > 12 ? Math.sign(drift) * Math.min(115, Math.abs(drift) * 1.2) : 0;
       }
@@ -94,7 +95,6 @@ export class TurkeyPlayer {
     this.x += this.vx * dt;
     this.x = Math.max(150, Math.min(CANVAS_WIDTH * 0.58, this.x));
 
-    // Coyote-time & buffered jump
     if (this.onGround) {
       this.coyoteTimer = PHYSICS.coyoteTime;
     }
@@ -105,13 +105,13 @@ export class TurkeyPlayer {
       this.ducking = false;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
-      this.squashX = 0.8;
-      this.squashY = 1.28;
+      this.squashX = 0.78;
+      this.squashY = 1.3;
       sound.playJump();
-      particles.spawnFeathers(this.x, this.y - 10, 4);
+      particles.spawnFeathers(this.x - 10, this.y - 16, 6);
+      particles.spawnDust(this.x - 6, GROUND_Y, 5);
     }
 
-    // Flutter glide when holding jump while falling
     this.fluttering = !this.onGround && this.vy > 0 && input.jumpHeld && this.dashTimer <= 0;
     const grav = this.fluttering ? PHYSICS.flutterGravity : PHYSICS.gravity;
     const maxFall = this.fluttering ? PHYSICS.flutterMaxFall : PHYSICS.maxFallSpeed;
@@ -122,28 +122,33 @@ export class TurkeyPlayer {
       this.vy = Math.min(maxFall, this.vy + grav * dt);
     }
 
-    // Variable jump release
     if (!input.jumpHeld && this.vy < -240) {
       this.vy *= 0.92;
     }
 
     if (this.fluttering) {
-      this.wingFlap += dt * 28;
+      this.wingFlap += dt * 30;
       this.flutterSoundTick += dt;
+      this.flutterFeatherTick += dt;
       if (this.flutterSoundTick > 0.16) {
         this.flutterSoundTick = 0;
         sound.playFlutter();
       }
+      if (this.flutterFeatherTick > 0.12) {
+        this.flutterFeatherTick = 0;
+        particles.spawnFeathers(this.x - 18, this.y - 26, 2);
+      }
     } else {
-      this.wingFlap += dt * (this.onGround ? 10 : 14);
+      this.wingFlap += dt * (this.onGround ? 11 : 16);
     }
 
     this.y += this.vy * dt;
 
     if (this.y >= GROUND_Y) {
-      if (!this.onGround && this.vy > 280) {
-        this.squashX = 1.24;
-        this.squashY = 0.8;
+      if (!this.onGround && this.vy > 260) {
+        this.squashX = 1.26;
+        this.squashY = 0.78;
+        particles.spawnDust(this.x, GROUND_Y, 5);
       }
       this.y = GROUND_Y;
       this.vy = 0;
@@ -152,22 +157,41 @@ export class TurkeyPlayer {
       this.onGround = false;
     }
 
-    // Check stealth hiding behind hay bales, barrels, or under kitchen tables
+    // Running footstep dust puffs
+    if (this.onGround && !this.ducking) {
+      this.footstepTimer += dt;
+      if (this.footstepTimer > 0.22) {
+        this.footstepTimer = 0;
+        particles.spawnDust(this.x - 12, GROUND_Y, 2);
+      }
+    }
+
+    // Smooth body tilt for lively airborne & dash silhouette
+    const targetPitch = this.dashTimer > 0
+      ? 0.22
+      : !this.onGround
+        ? Math.max(-0.26, Math.min(0.18, this.vy * 0.00035))
+        : this.ducking
+          ? 0.08
+          : 0.04;
+    this.pitchAngle += (targetPitch - this.pitchAngle) * Math.min(1, dt * 12);
+
+    // Check stealth hiding behind hay bales or under kitchen banquet tables
     const wasHidden = this.hidden;
     this.hidden = false;
     if (this.ducking) {
       for (const obs of obstacles) {
-        if (obs.isCover && this.x > obs.x - 10 && this.x < obs.x + obs.w + 10) {
+        if (obs.isCover && this.x > obs.x - 14 && this.x < obs.x + obs.w + 14) {
           this.hidden = true;
           break;
         }
       }
     }
     if (this.hidden && !wasHidden) {
-      particles.spawnPopup(this.x, this.y - 68, 'HIDDEN!', '#a8f0c6', 0.9);
+      particles.spawnPopup(this.x, this.y - 108, 'HIDDEN!', '#a8f0c6', 0.95);
     }
 
-    this.runCycle += dt * (this.dashTimer > 0 ? 22 : 13);
+    this.runCycle += dt * (this.dashTimer > 0 ? 24 : 14);
   }
 
   takeHit(sound, particles) {
@@ -176,11 +200,11 @@ export class TurkeyPlayer {
     this.invulnTimer = PHYSICS.invulnDuration;
     this.vy = -420;
     this.onGround = false;
-    this.squashX = 1.35;
+    this.squashX = 1.36;
     this.squashY = 0.72;
     sound.playHit();
-    particles.spawnFeathers(this.x, this.y - 32, 16);
-    particles.spawnPopup(this.x, this.y - 82, 'OUCH!', '#ff5c4d', 1.15);
+    particles.spawnFeathers(this.x, this.y - 36, 18);
+    particles.spawnPopup(this.x + 24, this.y - 112, 'OUCH!', '#ff5c4d', 1.15);
     return true;
   }
 }

@@ -21,6 +21,7 @@ let state;
 const screenUI = new ScreenUI(overlay, {
   onStart: () => state.startRun(),
   onTitle: () => state.returnToTitle(),
+  onResume: () => state.togglePause(),
   onChoose: (isRisky) => state.applyChoice(isRisky),
   onToggleMute: () => sound.toggleMute(),
 });
@@ -39,11 +40,18 @@ function renderFrame() {
   drawStageBackground(ctx, state.stage.key, state.worldX, state.distance, state.time);
   drawCollectibles(ctx, state.collectibles);
   drawObstacles(ctx, state.obstacles, state.time);
-  drawFarmer(ctx, state.farmer, state.time);
-  drawTurkey(ctx, state.turkey, state.time);
+  drawFarmer(ctx, state.farmer, state.time, {
+    defeated: state.mode === 'escaped',
+  });
+  drawTurkey(ctx, state.turkey, state.time, {
+    combo: state.combo,
+    routeMultiplier: state.director.routeMultiplier,
+    farmerAlert: state.farmer.state === 'CORNERING',
+    celebrating: state.mode === 'escaped',
+  });
   drawParticles(ctx, state.particles);
 
-  if (state.mode === 'playing' || state.mode === 'choice') {
+  if (state.mode === 'playing' || state.mode === 'choice' || state.mode === 'paused') {
     drawHUD(ctx, state);
   }
 

@@ -6,7 +6,6 @@ import { PALETTE, STAGE_THEMES, createVerticalGradient } from './palette.js';
 export function drawStageBackground(ctx, stageKey, worldX, distance, time) {
   const theme = STAGE_THEMES[stageKey] ?? STAGE_THEMES.farmyard;
 
-  // Sky or kitchen wall backdrop
   const skyGrad = createVerticalGradient(ctx, 0, 0, GROUND_Y, [
     [0, theme.skyTop],
     [0.55, theme.skyMid],
@@ -23,35 +22,44 @@ export function drawStageBackground(ctx, stageKey, worldX, distance, time) {
     drawFarmyardBackdrop(ctx, worldX, theme, time);
   }
 
-  // Ground / floor plank strip
   drawGroundStrip(ctx, stageKey, worldX, theme);
 
-  // Freedom Barn Door approaching at finish distance
   const remaining = FINISH_DISTANCE - distance;
-  if (remaining < 160) {
-    const doorX = 340 + remaining * 7.5;
+  if (remaining < 175) {
+    const doorX = Math.max(820, 340 + remaining * 7.5);
     drawFreedomDoor(ctx, doorX, time);
   }
 }
 
 function drawFarmyardBackdrop(ctx, worldX, theme, time) {
-  // Warm harvest sun
-  const sunGrad = ctx.createRadialGradient(960, 155, 16, 960, 155, 150);
-  sunGrad.addColorStop(0, '#fff4bd');
+  // Warm harvest sun + gentle diagonal sunbeams
+  const sunGrad = ctx.createRadialGradient(970, 160, 18, 970, 160, 165);
+  sunGrad.addColorStop(0, '#fff7c7');
   sunGrad.addColorStop(0.45, 'rgba(247, 178, 103, 0.72)');
   sunGrad.addColorStop(1, 'rgba(247, 178, 103, 0)');
   ctx.fillStyle = sunGrad;
   ctx.beginPath();
-  ctx.arc(960, 155, 150, 0, Math.PI * 2);
+  ctx.arc(970, 160, 165, 0, Math.PI * 2);
   ctx.fill();
+
+  // Drifting warm autumn sunset clouds
+  const cloudOffset = -((worldX * 0.08) % 520);
+  ctx.fillStyle = 'rgba(255, 224, 178, 0.22)';
+  for (let cx = cloudOffset + 60; cx < CANVAS_WIDTH + 220; cx += 520) {
+    ctx.beginPath();
+    ctx.ellipse(cx, 145, 72, 22, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 42, 138, 48, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx - 44, 149, 44, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Rolling autumn hills (far)
   ctx.fillStyle = theme.hillFar;
   ctx.beginPath();
   ctx.moveTo(0, GROUND_Y);
   for (let x = 0; x <= CANVAS_WIDTH + 60; x += 60) {
-    const h = Math.sin((x + worldX * 0.12) * 0.0045) * 44 + Math.cos((x + worldX * 0.12) * 0.002) * 28;
-    ctx.lineTo(x, 420 + h);
+    const h = Math.sin((x + worldX * 0.12) * 0.0045) * 42 + Math.cos((x + worldX * 0.12) * 0.002) * 26;
+    ctx.lineTo(x, 424 + h);
   }
   ctx.lineTo(CANVAS_WIDTH, GROUND_Y);
   ctx.closePath();
@@ -80,8 +88,7 @@ function drawFarmyardBackdrop(ctx, worldX, theme, time) {
     ctx.fillStyle = '#6f4222';
     ctx.fillRect(fx, GROUND_Y - 82, 16, 82);
     ctx.strokeRect(fx, GROUND_Y - 82, 16, 82);
-    // Occasional pumpkin beside post
-    if (((Math.round(fx / 110)) & 1) === 0) {
+    if ((Math.round(fx / 110) & 1) === 0) {
       drawPumpkin(ctx, fx + 44, GROUND_Y - 18, 17, time);
     }
   }
@@ -116,6 +123,26 @@ function drawBarnSilhouette(ctx, x, y) {
   ctx.fill();
   ctx.stroke();
 
+  // Crisp roof gable white trim + cupola weathervane
+  ctx.strokeStyle = '#fdf3dc';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(2, 74);
+  ctx.lineTo(28, 22);
+  ctx.lineTo(78, 3);
+  ctx.lineTo(128, 22);
+  ctx.lineTo(154, 74);
+  ctx.stroke();
+
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(78, 0);
+  ctx.lineTo(78, -20);
+  ctx.moveTo(68, -12);
+  ctx.lineTo(88, -12);
+  ctx.stroke();
+
   // White cross-braced barn doors
   ctx.fillStyle = '#fdf3dc';
   ctx.fillRect(46, 98, 64, 74);
@@ -127,7 +154,7 @@ function drawBarnSilhouette(ctx, x, y) {
   ctx.lineTo(46, 172);
   ctx.stroke();
 
-  // Loft window
+  // Glowing hay-loft window
   ctx.fillStyle = '#ffdf88';
   ctx.fillRect(62, 34, 32, 28);
   ctx.strokeRect(62, 34, 32, 28);
@@ -156,7 +183,6 @@ function drawAutumnTree(ctx, x, groundY, tall) {
         { cx: 0, cy: -h * 0.75, r: 44 },
       ];
 
-  // Outer ink outline first, then clean unlined foliage fill for crisp storybook silhouette
   ctx.fillStyle = PALETTE.ink;
   for (const p of puffs) {
     ctx.beginPath();
@@ -171,7 +197,6 @@ function drawAutumnTree(ctx, x, groundY, tall) {
     ctx.fill();
   }
 
-  // Sunlit crown highlight
   ctx.fillStyle = tall ? '#f28b30' : '#f7c552';
   ctx.beginPath();
   ctx.arc(-6, -h * 0.82, tall ? 26 : 21, 0, Math.PI * 2);
@@ -197,13 +222,11 @@ function drawPumpkin(ctx, x, y, r) {
 }
 
 function drawPorchBackdrop(ctx, worldX, theme, time) {
-  // Dusk moon & timber porch pillars with swinging warm lanterns
   ctx.fillStyle = '#ffefc2';
   ctx.beginPath();
   ctx.arc(1050, 128, 42, 0, Math.PI * 2);
   ctx.fill();
 
-  // Porch roof beams
   ctx.fillStyle = '#3e2014';
   ctx.fillRect(0, 0, CANVAS_WIDTH, 92);
   ctx.strokeStyle = PALETTE.ink;
@@ -213,7 +236,6 @@ function drawPorchBackdrop(ctx, worldX, theme, time) {
   ctx.lineTo(CANVAS_WIDTH, 92);
   ctx.stroke();
 
-  // Clapboard smokehouse siding in back
   ctx.fillStyle = theme.hillNear;
   ctx.fillRect(0, 250, CANVAS_WIDTH, GROUND_Y - 250);
   ctx.strokeStyle = 'rgba(36, 19, 12, 0.25)';
@@ -225,7 +247,6 @@ function drawPorchBackdrop(ctx, worldX, theme, time) {
     ctx.stroke();
   }
 
-  // Porch pillars & glowing lanterns
   const pillarOffset = -((worldX * 0.5) % 320);
   for (let px = pillarOffset; px < CANVAS_WIDTH + 120; px += 320) {
     ctx.fillStyle = '#5c321c';
@@ -234,7 +255,6 @@ function drawPorchBackdrop(ctx, worldX, theme, time) {
     ctx.fillRect(px, 92, 26, GROUND_Y - 92);
     ctx.strokeRect(px, 92, 26, GROUND_Y - 92);
 
-    // Hanging lantern
     const swing = Math.sin(time * 2.4 + px * 0.01) * 4;
     const lx = px + 160 + swing;
     const ly = 148;
@@ -258,15 +278,34 @@ function drawPorchBackdrop(ctx, worldX, theme, time) {
 }
 
 function drawKitchenInterior(ctx, worldX, time) {
-  // Warm rustic Harvest Kitchen: brick wall, backsplash tiles, hanging copper pots, glowing window
-  ctx.fillStyle = '#733c26';
+  // Warm rustic Harvest Kitchen: textured terracotta brick upper wall
+  ctx.fillStyle = '#6f3822';
   ctx.fillRect(0, 0, CANVAS_WIDTH, GROUND_Y);
 
-  // Tiled cream backsplash band
+  // Subtle brick mortar courses on upper wall
+  const brickOffset = -((worldX * 0.35) % 64);
+  ctx.strokeStyle = 'rgba(42, 18, 10, 0.24)';
+  ctx.lineWidth = 1.5;
+  for (let row = 0; row < 8; row++) {
+    const y = 84 + row * 26;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(CANVAS_WIDTH, y);
+    ctx.stroke();
+    const rowShift = (row % 2) * 32;
+    for (let x = brickOffset + rowShift; x < CANVAS_WIDTH + 64; x += 64) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + 26);
+      ctx.stroke();
+    }
+  }
+
+  // Cream subway-tiled backsplash band
   const tileOffset = -((worldX * 0.35) % 48);
   ctx.fillStyle = '#f2dec0';
   ctx.fillRect(0, 290, CANVAS_WIDTH, 165);
-  ctx.strokeStyle = 'rgba(92, 50, 28, 0.25)';
+  ctx.strokeStyle = 'rgba(92, 50, 28, 0.22)';
   ctx.lineWidth = 1.5;
   for (let x = tileOffset; x < CANVAS_WIDTH + 48; x += 48) {
     ctx.beginPath();
@@ -281,54 +320,114 @@ function drawKitchenInterior(ctx, worldX, time) {
     ctx.stroke();
   }
 
-  // Timber ceiling beam + hanging copper cookware rack
+  // Timber ceiling beam + iron cookware rail
   ctx.fillStyle = '#3d1f12';
-  ctx.fillRect(0, 0, CANVAS_WIDTH, 76);
-  const rackOffset = -((worldX * 0.48) % 360);
-  for (let rx = rackOffset; rx < CANVAS_WIDTH + 180; rx += 360) {
-    // Copper skillet
-    const sway = Math.sin(time * 2 + rx * 0.02) * 3;
+  ctx.fillRect(0, 0, CANVAS_WIDTH, 82);
+  ctx.fillStyle = '#24130c';
+  ctx.fillRect(0, 98, CANVAS_WIDTH, 6);
+
+  const rackOffset = -((worldX * 0.46) % 390);
+  for (let rx = rackOffset; rx < CANVAS_WIDTH + 210; rx += 390) {
+    const sway = Math.sin(time * 2.1 + rx * 0.02) * 3;
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(rx + 60, 76);
-    ctx.lineTo(rx + 60 + sway, 134);
-    ctx.stroke();
+
+    // 1. Copper skillet with long riveted handle
+    const sx = rx + 58 + sway;
+    ctx.fillStyle = '#6c3820';
+    ctx.fillRect(sx - 5, 102, 10, 44);
+    ctx.strokeRect(sx - 5, 102, 10, 44);
     ctx.fillStyle = '#d47a3e';
     ctx.beginPath();
-    ctx.arc(rx + 60 + sway, 160, 26, 0, Math.PI * 2);
+    ctx.arc(sx, 166, 26, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#f3b27a';
+    ctx.fillStyle = '#b45a28';
     ctx.beginPath();
-    ctx.arc(rx + 54 + sway, 154, 10, 0, Math.PI * 2);
+    ctx.arc(sx, 166, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f8c996';
+    ctx.beginPath();
+    ctx.arc(sx - 7, 159, 6, 0, Math.PI * 2);
     ctx.fill();
 
-    // Kitchen window showing autumn sunset outside
-    const wx = rx + 175;
+    // 2. Copper saucepan with side handle
+    const px = rx + 120 - sway * 0.8;
+    ctx.beginPath();
+    ctx.moveTo(px, 102);
+    ctx.lineTo(px, 134);
+    ctx.stroke();
+    ctx.fillStyle = '#c86b31';
+    ctx.beginPath();
+    ctx.roundRect(px - 22, 134, 44, 34, [4, 4, 12, 12]);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f4b942';
+    ctx.fillRect(px - 24, 132, 48, 7);
+    ctx.strokeRect(px - 24, 132, 48, 7);
+
+    // 3. Rustic autumn window with gingham valance + diagonal warm sunbeam
+    const wx = rx + 190;
+    // Diagonal sunlit shaft slanting into the kitchen
+    ctx.fillStyle = 'rgba(255, 224, 145, 0.11)';
+    ctx.beginPath();
+    ctx.moveTo(wx, 118);
+    ctx.lineTo(wx + 132, 118);
+    ctx.lineTo(wx + 245, GROUND_Y);
+    ctx.lineTo(wx + 85, GROUND_Y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Window sky + autumn hill outside
     ctx.fillStyle = '#f4a243';
-    ctx.fillRect(wx, 118, 128, 126);
+    ctx.fillRect(wx, 118, 132, 128);
+    ctx.fillStyle = '#c4492d';
+    ctx.beginPath();
+    ctx.arc(wx + 38, 228, 36, Math.PI, 0);
+    ctx.arc(wx + 98, 232, 32, Math.PI, 0);
+    ctx.fill();
+    // Red gingham curtain valance
     ctx.fillStyle = '#a42422';
-    ctx.fillRect(wx, 118, 128, 38);
+    ctx.fillRect(wx, 118, 132, 30);
+    ctx.fillStyle = '#fdf3dc';
+    for (let cx = wx + 8; cx < wx + 124; cx += 22) {
+      ctx.fillRect(cx, 118, 10, 30);
+    }
     ctx.strokeStyle = '#3d1f12';
     ctx.lineWidth = 6;
-    ctx.strokeRect(wx, 118, 128, 126);
+    ctx.strokeRect(wx, 118, 132, 128);
     ctx.beginPath();
-    ctx.moveTo(wx + 64, 118);
-    ctx.lineTo(wx + 64, 244);
-    ctx.moveTo(wx, 181);
-    ctx.lineTo(wx + 128, 181);
+    ctx.moveTo(wx + 66, 118);
+    ctx.lineTo(wx + 66, 246);
+    ctx.moveTo(wx, 182);
+    ctx.lineTo(wx + 132, 182);
     ctx.stroke();
+
+    // Spice shelf + jars below window
+    ctx.fillStyle = '#5c311b';
+    ctx.fillRect(wx - 10, 266, 152, 12);
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(wx - 10, 266, 152, 12);
+    const jarColors = ['#e06d24', '#3a7d5c', '#f4b942'];
+    jarColors.forEach((col, idx) => {
+      const jx = wx + 16 + idx * 42;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.roundRect(jx, 246, 20, 20, 4);
+      ctx.fill();
+      ctx.stroke();
+    });
   }
 
-  // Wainscoting wooden cabinets at bottom
+  // Wainscoting wooden cabinets & butcher-block counter trim
   ctx.fillStyle = '#5c311b';
   ctx.fillRect(0, 455, CANVAS_WIDTH, GROUND_Y - 455);
-  ctx.fillStyle = '#b97b45';
-  ctx.fillRect(0, 448, CANVAS_WIDTH, 14);
+  ctx.fillStyle = '#c88c52';
+  ctx.fillRect(0, 448, CANVAS_WIDTH, 15);
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
-  ctx.strokeRect(0, 448, CANVAS_WIDTH, 14);
+  ctx.strokeRect(0, 448, CANVAS_WIDTH, 15);
 }
 
 function drawGroundStrip(ctx, stageKey, worldX, theme) {
@@ -345,14 +444,13 @@ function drawGroundStrip(ctx, stageKey, worldX, theme) {
   ctx.lineTo(CANVAS_WIDTH, GROUND_Y);
   ctx.stroke();
 
-  // Scrolling ground detail (kitchen checkered tiles or dirt/straw dashes)
   const step = stageKey === 'kitchen' ? 72 : 96;
   const offset = -(worldX % step);
   for (let gx = offset; gx < CANVAS_WIDTH + step; gx += step) {
     if (stageKey === 'kitchen') {
-      ctx.fillStyle = 'rgba(253, 243, 220, 0.22)';
-      ctx.fillRect(gx, GROUND_Y + 26, step * 0.5, 42);
-      ctx.fillRect(gx + step * 0.5, GROUND_Y + 68, step * 0.5, 42);
+      ctx.fillStyle = 'rgba(253, 243, 220, 0.24)';
+      ctx.fillRect(gx, GROUND_Y + 24, step * 0.5, 42);
+      ctx.fillRect(gx + step * 0.5, GROUND_Y + 66, step * 0.5, 42);
     } else {
       ctx.fillStyle = 'rgba(36, 19, 12, 0.28)';
       ctx.fillRect(gx, GROUND_Y + 34, 46, 8);
@@ -364,26 +462,33 @@ function drawGroundStrip(ctx, stageKey, worldX, theme) {
 function drawFreedomDoor(ctx, x, time) {
   ctx.save();
   ctx.translate(x, GROUND_Y);
-  const pulse = 0.85 + Math.sin(time * 5) * 0.15;
-  const glow = ctx.createRadialGradient(55, -110, 15, 55, -110, 170);
-  glow.addColorStop(0, `rgba(255, 244, 184, ${0.95 * pulse})`);
+  const pulse = 0.86 + Math.sin(time * 5) * 0.14;
+  const glow = ctx.createRadialGradient(58, -110, 18, 58, -110, 190);
+  glow.addColorStop(0, `rgba(255, 246, 188, ${0.95 * pulse})`);
   glow.addColorStop(1, 'rgba(255, 210, 96, 0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(55, -110, 170, 0, Math.PI * 2);
+  ctx.arc(58, -110, 190, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#fff5cc';
+  ctx.fillStyle = '#fff6cc';
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(0, -210, 110, 210, [55, 55, 0, 0]);
+  ctx.roundRect(0, -214, 116, 214, [58, 58, 0, 0]);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#2d6a4f';
-  ctx.font = '900 18px "Trebuchet MS", sans-serif';
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(-8, -252, 132, 30, 10);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fffaf0';
+  ctx.font = '900 16px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('FREEDOM!', 55, -222);
+  ctx.fillText('FREEDOM DOOR!', 58, -231);
   ctx.restore();
 }
